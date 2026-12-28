@@ -2,14 +2,29 @@
 
 Bản chuyển thử nghiệm phần đồ họa Vulkan của [Falcon](https://github.com/itarqos5/Falcon) sang Android ARM64. Mã nguồn mở miễn phí theo Apache 2.0. Dự án độc lập do cộng đồng phát triển.
 
-**0.8.0 · Flight challenge** renders an original mountain landscape. Use the virtual stick to fly over the islands and swipe to look around, switch between daylight and night, pause the animation or select a 30/60 FPS cap. The counter measures the preview render loop. No accounts, network permissions or game assets. There is no survival gameplay, game launcher or multiplayer in this build.
+**0.8.5 · Offline data import** renders an original mountain landscape. Use the virtual stick to fly over the islands and swipe to look around, switch between daylight and night, pause the animation or select a 30/60 FPS cap. The counter measures the preview render loop. No accounts, network permissions or game assets. There is no survival gameplay, game launcher or multiplayer in this build.
 
-## Bắt đầu với 0.8.0
+## Chuẩn bị dữ liệu 26.4 với 0.8.5
+
+Ứng dụng dùng tệp của người chơi, không yêu cầu quyền mạng. Chọn **Dữ liệu → Nhập…**. Có hai cách nhập độc lập. Lần nhập thành công tiếp theo thay toàn bộ bộ dữ liệu trước.
+
+1. **JAR** nhận client 26.4 giao thức 777, tối đa 128 MiB. Java và Falcon C++ cùng đọc version.json. Ứng dụng lưu assets, data và version.json. Kho tài nguyên bên ngoài vẫn thiếu.
+2. **ZIP** nhận cả JAR và tài nguyên ngoài. Nếu có sẵn thư mục cài trên máy tính, có thể chạy lệnh bên dưới bằng Python 3. Dùng đường dẫn tới thư mục chứa cả versions và assets. Giữ ZIP trên thiết bị cá nhân.
+
+```sh
+python3 scripts/prepare_26_4.py "/path/to/.minecraft" "private-26.4.zip"
+```
+
+ZIP chứa versions/26.4/26.4.jar, versions/26.4/26.4.json, assets/indexes/&lt;id&gt;.json và các tệp assets/objects cần thiết. Công cụ không gom thư mục tài khoản, bản đồ hay mod. Giới hạn ZIP 1,5 GiB. Khi nhập cần thêm dung lượng cho dữ liệu giải nén và bộ cũ. Ứng dụng so sánh kích thước và SHA-1 theo danh mục trong gói. Việc đối chiếu này không xác minh nguồn gốc gói. Chỉ dùng nguồn bạn tin cậy.
+
+**Chưa thể mở thế giới 26.4.** Còn thiếu bảng dữ liệu đúng phiên bản, tích hợp phiên chơi, kết xuất thế giới và kiểm tra đầu vào trên thiết bị. Không dùng bảng 26.3 thay cho 26.4. [Phạm vi kiểm tra 0.8.5](docs/arm64-0.8.5.md).
+
+## Bay và điều khiển
 
 - **Đua 8 vòng** mở đường bay tính giờ trên quần đảo. Bay thẳng để qua vòng đầu, sau đó dùng chỉ dẫn trái, phải và độ cao. Có thể bay ngược qua vòng đã lỡ. Tạm dừng để ngừng đồng hồ. Kỷ lục lưu trên thiết bị.
 - **Bay tự do** cho phép lưu và khôi phục vị trí. Trong cuộc đua, ứng dụng ẩn mục này để tránh dịch chuyển tức thời.
 - Dùng cần ảo hoặc bàn phím vật lý W/A/S/D, Space, Shift trái và Ctrl trái. Vuốt để nhìn quanh. Có thể nhập một phần bố cục Zalith Launcher 2 như hướng dẫn bên dưới.
-- **JAR** đọc thông tin phiên bản, giao thức và dữ liệu thế giới từ version.json trong tệp do bạn chọn. Ứng dụng tạo bản sao tạm trong thư mục riêng rồi xóa sau khi đọc. Giới hạn tệp 128 MiB và metadata 64 KiB. Dữ liệu do tệp tự khai báo. Ứng dụng không thực thi mã JAR.
+- **Dữ liệu → Xem JAR** đọc thông tin phiên bản, giao thức và dữ liệu thế giới từ version.json trong tệp do bạn chọn. Ứng dụng tạo bản sao tạm trong thư mục riêng rồi xóa sau khi đọc. Giới hạn tệp 128 MiB và metadata 64 KiB. Dữ liệu do tệp tự khai báo. Ứng dụng không thực thi mã JAR.
 
 ## Lộ trình cộng đồng
 
@@ -48,7 +63,7 @@ Contributions welcome through issues and pull requests. Please use original asse
 - **Điều khiển → Nhập JSON** đọc [bố cục Zalith Launcher 2](https://github.com/ZalithLauncher/ZalithLauncher2/blob/main/ZalithLauncher/src/main/assets/default_layout.json) tối đa 1 MiB. Thao tác nhập lưu ngay các mục hỗ trợ. Các vị trí khác giữ nguyên. Ứng dụng đọc cần ảo và nút đơn đầu tiên của mỗi phím trên các lớp không ẩn. Kích thước nút tròn dựa trên chiều cao phần trăm nếu tham chiếu chiều cao màn hình. Vùng trên dành cho thanh công cụ.
 - Chưa hỗ trợ macro, chế độ bật/tắt, kiểu nút gốc hay chuyển lớp. Bộ đọc JSON độc lập, không đóng gói mã hoặc tài nguyên của Zalith.
 
-The original island shader traces a height field from a free camera. Rendering is capped at 1280×720 to bound memory use. This demo does not load saves or game assets.
+The original island shader traces a height field from a free camera. Rendering is capped at 1280×720 to bound memory use. Flight uses its own scenery. Imported client data stays separate.
 
 ## Performance and camera (0.3)
 
