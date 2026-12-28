@@ -15,6 +15,7 @@ extern "C" int falcon_component_checks();
 #include <cmath>
 #include <cstdlib>
 #include <string>
+#include <vector>
 extern "C" bool falcon_flight(const char *, float *, bool) noexcept;
 static void testFlight() {
   char dir[] = "./flight-XXXXXX";
@@ -66,7 +67,22 @@ int main(int argc, char **argv) {
     printf("%s / %dx%d\n", sky::open(window).c_str(), w, h);
     uint64_t day = 0, baseline = 0;
     for (int i = 0; i < 24; ++i) {
-      if (i == 1 || i == 2)
+      if (i >= 3 && i <= 5) {
+        if (i == 4) {
+          std::vector<int32_t> values(512 * 512);
+          if (argc > 2) {
+            FILE *grid = fopen(argv[2], "rb");
+            assert(grid && fread(values.data(), 4, values.size(), grid) ==
+                               values.size());
+            fclose(grid);
+          } else
+            for (int n = 0; n < 512 * 512; n++)
+              values[n] =
+                  int(50 * sin(n % 512 * .037) + 50 * cos((n / 512) * .04));
+          assert(sky::loadTerrain(values.data()) == 522242);
+        }
+        sky::render(0, i == 5 ? .65f : 0, 0, 256, 21, -.365f, 2, 125);
+      } else if (i == 1 || i == 2)
         sky::render(0, 0, 0, 0, 0, 0, 1, 10, argc > 1 ? pack : nullptr, 0,
                     i == 2 ? 10 : 0, 15);
       else
@@ -106,6 +122,26 @@ int main(int argc, char **argv) {
               fwrite(pixels + y * stride + 4 * x, 1, 3, f);
           fclose(f);
         }
+      }
+      if (i >= 3 && i <= 5) {
+        uint64_t sum = 0;
+        FILE *f = i == 4 ? fopen("relief.ppm", "wb") : nullptr;
+        if (f)
+          fprintf(f, "P6\n%d %d\n255\n", w, h);
+        for (int y = 0; y < h; y++)
+          for (int x = 0; x < w; x++) {
+            auto p = pixels + y * stride + x * 4;
+            sum += p[0] + p[1] + p[2];
+            if (f)
+              fwrite(p, 1, 3, f);
+          }
+        if (f)
+          fclose(f);
+        if (i > 3)
+          assert(sum != baseline);
+        baseline = sum;
+        if (i == 5)
+          puts("PASS 522242 triangles, GPU terrain and yaw change");
       }
       if (i == 0 || i == 12) {
         FILE *fp = fopen(cycle ? (i ? "dusk.ppm" : "world.ppm")

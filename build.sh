@@ -16,6 +16,8 @@ javac --release 8 -d build/unit src/org/community/falcon/Region.java tests/Regio
 java -cp build/unit org.community.falcon.DemoAsset build/assets/demo.mca.gz
 glslangValidator -V shaders/sky.vert --vn vertex -o build/vertex.h
 glslangValidator -V shaders/sky.frag --vn fragment -o build/fragment.h
+glslangValidator -V shaders/relief.vert --vn reliefVertex -o build/relief_vertex.h
+glslangValidator -V shaders/relief.frag --vn reliefFragment -o build/relief_fragment.h
 "$cc" -std=c++20 -O2 -fPIC -shared -static-libstdc++ -Ibuild -Inative/upstream \
     -DVK_USE_PLATFORM_ANDROID_KHR -DVK_NO_PROTOTYPES \
     native/*.cpp native/falcon/*.cpp native/upstream/*.cpp -landroid -lvulkan -lz \

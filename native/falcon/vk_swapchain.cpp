@@ -231,7 +231,11 @@ void ensureBackbuffer() {
     info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
     info.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
     if (!createImage(info, bb.color)) throw std::runtime_error("Vulkan: no memory for the window's picture");
-    // The Android preview uses a single fullscreen triangle without depth testing.
+    // The Android relief pass shares this depth attachment with the backbuffer.
+    info.format = core().depthFormat;
+    info.usage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
+    if (!createImage(info, bb.depth)) throw std::runtime_error("Vulkan: no depth buffer");
+    bb.depthView = makeView(bb.depth.image, info.format, core().depthAspect);
     bb.colorView = makeView(bb.color.image, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_ASPECT_COLOR_BIT);
     bb.width = w;
     bb.height = h;

@@ -45,7 +45,7 @@ vec3 islands(vec2 uv) {
     sky+=vec3(1,.86,.58)*(.24*exp(-d*7.)+1.-smoothstep(.078,.081,d));
     // Maximum column height is floor(1.45 + 1.72*2.5 + .68) = 6.
     // Start just above that plane and skip rays fully obscured by fog.
-    if(ray.y>=(6.01-origin.y)/41.)return sky;
+    if(scene.world>1.5 || ray.y>=(6.01-origin.y)/41.)return sky;
     float enter=(6.01-origin.y)/ray.y;
     vec2 start=origin.xz+ray.xz*enter;
     vec2 cell=floor(start);

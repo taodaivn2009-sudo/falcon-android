@@ -7,7 +7,6 @@ import java.nio.charset.StandardCharsets;
 
 final class Java264 {
     static final String NAME="Falcon-Java-26.4.mrpack";
-    static final String ZALITH="com.movtery.zalithlauncher.v2";
     // Mojang 26.4 descriptor, SHA-1 939140a66838424aa7b3e2e2457bdfba2577f29c.
     static final long SIZE=42626456;
     static final String CLIENT="4c2bf9e253762186ec9d85a4583ace96caa2a82e";

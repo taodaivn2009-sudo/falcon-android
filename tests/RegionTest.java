@@ -61,6 +61,9 @@ public class RegionTest {
         System.out.println("PASS 1024 chunks, 262144 heights, negative X, raw/zlib/gzip, Y "+map.min+".."+map.max);
         if(args.length>0){
             Files.write(Paths.get("build/Falcon-Demo.mca"),bytes);
+            try(DataOutputStream out=new DataOutputStream(new FileOutputStream("build/demo.i32"))){
+                for(int h:map.heights)out.writeInt(Integer.reverseBytes(h));
+            }
             try(DataOutputStream out=new DataOutputStream(new FileOutputStream("build/map.argb"))){
                 for(int color:map.colors())out.writeInt(color);
             }
