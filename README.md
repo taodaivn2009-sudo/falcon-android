@@ -2,7 +2,15 @@
 
 Bản chuyển thử nghiệm phần đồ họa Vulkan của [Falcon](https://github.com/itarqos5/Falcon) sang Android ARM64. Mã nguồn mở miễn phí theo Apache 2.0. Dự án độc lập do cộng đồng phát triển.
 
-**0.8.7.1 · Offline terrain viewer** renders an original mountain landscape. Use the virtual stick to fly over the islands and swipe to look around, switch between daylight and night, pause the animation or select a 30/60 FPS cap. The counter measures the preview render loop. No accounts, network permissions or game assets. There is no survival gameplay, game launcher or multiplayer in this build.
+## 0.9.0-alpha.1 · Hồ sơ Java 26.4
+
+Chọn **Java 26.4 → Nhập vào Zalith** để gửi hồ sơ [Modrinth](https://support.modrinth.com/en/articles/8802351-modrinth-modpack-format-mrpack) đến [Zalith Launcher 2](https://github.com/ZalithLauncher/ZalithLauncher2/releases). Nếu chưa cài Zalith, nút sẽ mở trang phát hành. Có thể lưu tệp .mrpack qua **Tùy chọn** và nhập thủ công. Hồ sơ chỉ yêu cầu Minecraft 26.4, không có mod hoặc tệp game.
+
+Xác nhận cài đặt trong Zalith, dùng tài khoản có quyền chơi và chọn Java 25. Zalith quản lý tải xuống, đăng nhập và khởi chạy. Falcon không tự khởi chạy được thế giới 26.4. Chưa thử quy trình nhập và chơi trên thiết bị.
+
+**Java 26.4 → Tùy chọn → Kiểm tra JAR gốc 26.4** đối chiếu kích thước và SHA-1 với [mô tả bản phát hành của Mojang](https://piston-meta.mojang.com/v1/packages/939140a66838424aa7b3e2e2457bdfba2577f29c/26.4.json). Đây là đối chiếu tệp với bản cụ thể, không kiểm tra quyền sở hữu hoặc khả năng chạy. Chức năng nhập ZIP của Falcon hiển thị thêm kết quả đối chiếu danh mục. Kết quả không khớp không ngăn nhập dữ liệu tùy chỉnh.
+
+**Offline terrain viewer** renders an original mountain landscape. Use the virtual stick to fly over the islands and swipe to look around, switch between daylight and night, pause the animation or select a 30/60 FPS cap. The counter measures the preview render loop. No accounts, network permissions or game assets. There is no survival gameplay, game launcher or multiplayer in this build.
 
 ## Cài đặt và mở bản đồ mẫu 0.8.7.1
 
@@ -60,7 +68,7 @@ ZIP chứa versions/26.4/26.4.jar, versions/26.4/26.4.json, assets/indexes/&lt;i
 
 ## Lộ trình cộng đồng
 
-Mục tiêu 0.9 là kiểm chứng khả năng chơi Java 26.4. Cần có bằng chứng chạy phiên chơi trên thiết bị, điều khiển, hiển thị và thoát an toàn trước khi xác nhận hỗ trợ. 0.8 chưa tích hợp phiên chơi đó. 1.0 là mốc dự kiến phát hành chính thức sau khi kiểm tra độ ổn định.
+Mục tiêu 0.9 là kiểm chứng khả năng chơi Java 26.4. Cần có bằng chứng chạy phiên chơi trên thiết bị, điều khiển, hiển thị và thoát an toàn trước khi xác nhận hỗ trợ. 0.9.0-alpha.1 chưa tích hợp phiên chơi đó. 1.0 là mốc dự kiến phát hành chính thức sau khi kiểm tra độ ổn định.
 
 ## Requirements
 

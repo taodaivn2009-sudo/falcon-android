@@ -171,7 +171,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         menu.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
             new int[]{0xf40a0e20,0x990e1127,0x000c142a}));
         root.addView(menu);
-        TextView badge=label("ANDROID    /    COMMUNITY   0.8.7.1",12,0xffffbc80);
+        TextView badge=label("ANDROID    /    COMMUNITY   0.9.0-alpha.1",12,0xffffbc80);
         badge.setLetterSpacing(.16f);
         badge.setTypeface(Typeface.DEFAULT_BOLD);
         put(menu,badge,0);
@@ -184,11 +184,12 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         device.setMaxLines(3);
         device.setMaxWidth(dp(390));
         put(menu,device,4);
-        play=button("Bay tự do",true,v->showScene(true));
+        play=button("Bay tự do",false,v->showScene(true));
         play.setEnabled(false);
         play.setAlpha(.5f);
         LinearLayout primary=new LinearLayout(this);
-        put(primary,play,0);
+        put(primary,button("Java 26.4",true,v->javaMenu()),0);
+        put(primary,play,8);
         race=button("Đua 8 vòng",false,v->raceIntro());
         race.setEnabled(false);
         put(primary,race,8);
@@ -288,6 +289,44 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
     private static native byte[] worldInfo(byte[] bytes);
     private static native byte[] nativeMetadata(String file);
     private static final java.util.concurrent.atomic.AtomicBoolean importing=new java.util.concurrent.atomic.AtomicBoolean();
+    private void javaMenu(){
+        boolean installed=getPackageManager().getLaunchIntentForPackage(Java264.ZALITH)!=null;
+        new AlertDialog.Builder(this).setTitle("Minecraft Java 26.4 · Alpha")
+            .setMessage((installed?"Đã tìm thấy Zalith Launcher 2.":"Chưa tìm thấy Zalith Launcher 2 bản phát hành.")+
+                "\n\nHồ sơ yêu cầu đúng bản 26.4 và không chứa game hay mod. Khi nhập, hãy xác nhận cài đặt trong Zalith, đăng nhập bằng tài khoản sở hữu game và chọn Java 25.\n\nZalith phụ trách tải và chạy game. Falcon chưa chạy phiên chơi trực tiếp.")
+            .setPositiveButton(installed?"Nhập vào Zalith":"Trang Zalith",(d,w)->openZalith(true))
+            .setNeutralButton("Tùy chọn",(d,w)->new AlertDialog.Builder(this)
+                .setTitle("Java 26.4")
+                .setItems(new String[]{"Mở Zalith Launcher 2","Lưu hồ sơ .mrpack","Kiểm tra JAR gốc 26.4","Dữ liệu Falcon"},(a,i)->{
+                    if(i==0)openZalith(false);
+                    if(i==1){
+                        android.content.Intent intent=new android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT)
+                            .addCategory(android.content.Intent.CATEGORY_OPENABLE)
+                            .setType("application/octet-stream").putExtra(android.content.Intent.EXTRA_TITLE,Java264.NAME);
+                        try{startActivityForResult(intent,90);}
+                        catch(android.content.ActivityNotFoundException e){Toast.makeText(this,"Thiếu trình chọn tệp",Toast.LENGTH_SHORT).show();}
+                    }
+                    if(i==2)pickFile(28);
+                    if(i==3)dataMenu();
+                }).setNegativeButton("Đóng",null).show())
+            .setNegativeButton("Đóng",null).show();
+    }
+    private void openZalith(boolean send){
+        android.content.Intent intent=getPackageManager().getLaunchIntentForPackage(Java264.ZALITH);
+        if(intent==null){
+            intent=new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                android.net.Uri.parse("https://github.com/ZalithLauncher/ZalithLauncher2/releases"));
+        }else if(send){
+            intent=new android.content.Intent(android.content.Intent.ACTION_VIEW)
+                .setClassName(Java264.ZALITH,"com.movtery.activity.ImportModpackActivity")
+                .setDataAndType(ProfileProvider.URI,"application/zip")
+                .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION|android.content.Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        }
+        try{startActivity(intent);}
+        catch(android.content.ActivityNotFoundException|SecurityException error){
+            Toast.makeText(this,"Không mở được. Chọn Tùy chọn → Lưu hồ sơ .mrpack để nhập thủ công.",Toast.LENGTH_LONG).show();
+        }
+    }
     private void dataMenu(){
         String state;
         try {state=new LocalInstall(getFilesDir(),null,null).status();}
@@ -434,6 +473,22 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
             if(result==RESULT_OK&&data!=null)library.read(data.getData());
             return;
         }
+        if(request==90&&result==RESULT_OK&&data!=null&&data.getData()!=null){
+            android.net.Uri uri=data.getData();
+            if(!"content".equals(uri.getScheme()))return;
+            new Thread(()->{
+                boolean saved=false;
+                try{
+                    try(java.io.OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
+                        out.write(Java264.profile());
+                    }
+                    saved=true;
+                }catch(Exception ignored){}
+                String message=saved?"Đã lưu hồ sơ 26.4 để nhập trong Zalith":"Không lưu được hồ sơ";
+                runOnUiThread(()->Toast.makeText(this,message,Toast.LENGTH_LONG).show());
+            }).start();
+            return;
+        }
         if(request==88&&result==RESULT_OK&&data!=null&&data.getData()!=null){
             terrain(data.getData());
             return;
@@ -453,12 +508,13 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
             new Thread(()->{
                 String resultText;
                 try(java.io.InputStream in=getContentResolver().openInputStream(uri)){
-                    String raw=JarInfo.read(in,getCacheDir());
+                    boolean[] match={false};
+                    String raw=JarInfo.read(in,getCacheDir(),match);
                     org.json.JSONObject json=new org.json.JSONObject(raw);
                     String version=json.getString("id");
                     if(!version.matches("[A-Za-z0-9._ +-]{1,64}"))throw new java.io.IOException();
                     resultText="Phiên bản · "+version+"\nGiao thức · "+json.getInt("protocol_version")+
-                        "\nDữ liệu thế giới · "+json.getInt("world_version")+"\n\nChỉ đọc version.json. Chưa xác minh nguồn hoặc khả năng chạy.";
+                        "\nDữ liệu thế giới · "+json.getInt("world_version")+"\n\n"+(match[0]?"Kích thước và SHA-1 khớp client 26.4 của Mojang.":"Không khớp JAR gốc 26.4 của Mojang.");
                 }catch(Exception|StackOverflowError e){resultText="Không đọc được version.json hợp lệ. Chọn JAR client tối đa 128 MiB.";}
                 String report=resultText;
                 runOnUiThread(()->{if(!isDestroyed()&&!isFinishing())new AlertDialog.Builder(this)
@@ -524,7 +580,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
                 .setMessage(error.getMessage()).setPositiveButton("Đóng",null).show();
             return;
         }
-        StringBuilder report=new StringBuilder("Falcon Android 0.8.7.1 · arm64-v8a\n");
+        StringBuilder report=new StringBuilder("Falcon Android 0.9.0-alpha.1 · arm64-v8a\n");
         report.append(Build.MODEL).append(" · Android ").append(Build.VERSION.RELEASE).append("\n");
         long rss=residentBytes();
         if(rss>0)report.append("RAM thường trú (RSS) · ").append(rss/1048576).append(" MiB\n");
@@ -544,7 +600,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
             .setPositiveButton("Đóng",null).show();
     }
     private void about() {
-        new AlertDialog.Builder(this).setTitle("Falcon Android   /   0.8.7.1")
+        new AlertDialog.Builder(this).setTitle("Falcon Android   /   0.9.0-alpha.1")
             .setMessage("Bản thử đồ họa Vulkan cho Android ARM64. Dùng cần ảo để bay và vuốt màn hình để nhìn quanh. Nút FPS đổi giới hạn tốc độ khung hình.\n\nChưa hỗ trợ mở thế giới hoặc kết nối máy chủ.\n\nMã nguồn Apache 2.0 · Dựa trên itarqos5/Falcon.\n"+gpu)
             .setPositiveButton("Đóng",null)
             .setNegativeButton("Kiểm tra ARM64",(d,w)->runChecks())

@@ -214,9 +214,13 @@ final class LocalInstall {
                         extra=objects(zip,v.getJSONObject("assetIndex"),next);
                     }
                 }else counts=client(source,next);
+                boolean original=Java264.matches(bundle?jar:source);
+                String stamp=original?"JAR khớp bản gốc Mojang":"JAR không khớp bản gốc Mojang";
+                if(bundle)stamp+=Java264.INDEX.equals(Java264.digest(new File(next,"asset-index.json")))?
+                    " · Danh mục khớp 26.4":" · Danh mục khác 26.4";
                 String report="26.4 · Giao thức 777 · Dữ liệu thế giới "+counts[2]+
                     "\nJAR · "+counts[0]+" tệp assets, "+counts[1]+" tệp data"+
-                    (bundle?"\nĐã đối chiếu "+extra+" mục trong danh mục":"\nThiếu danh mục và kho tài nguyên ngoài JAR");
+                    (bundle?"\nĐã đối chiếu "+extra+" mục trong danh mục":"\nThiếu danh mục và kho tài nguyên ngoài JAR")+"\n"+stamp;
                 Files.write(new File(next,"report").toPath(),report.getBytes("UTF-8"));
                 if(Thread.currentThread().isInterrupted())throw new InterruptedIOException("Đã hủy");
                 File temp=new File(root,"pending");

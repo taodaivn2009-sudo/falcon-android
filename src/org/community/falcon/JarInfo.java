@@ -14,10 +14,14 @@ final class JarInfo {
             out.write(buf,0,n);
         }
     }
-    static synchronized String read(InputStream in,File cache)throws IOException{
+    static String read(InputStream in,File cache)throws IOException{
+        return read(in,cache,null);
+    }
+    static synchronized String read(InputStream in,File cache,boolean[] match)throws IOException{
         File tmp=File.createTempFile("check-", ".jar",cache);
         try{
             try(OutputStream out=new FileOutputStream(tmp)){copy(in,out,128<<20);}
+            if(match!=null)match[0]=Java264.matches(tmp);
             try(ZipFile zip=new ZipFile(tmp)){
                 ZipEntry entry=zip.getEntry("version.json");
                 if(entry==null||entry.isDirectory())throw new IOException("Missing metadata");

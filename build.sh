@@ -7,7 +7,7 @@ sdk="$ANDROID_HOME/platforms/android-35/android.jar"
 export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
 cc="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android28-clang++"
 mkdir -p build/lib/arm64-v8a build/classes build/assets
-javac --release 8 -d build/unit src/org/community/falcon/Course.java src/org/community/falcon/JarInfo.java tests/CourseTest.java tests/JarInfoTest.java
+javac --release 8 -d build/unit src/org/community/falcon/Java264.java src/org/community/falcon/Course.java src/org/community/falcon/JarInfo.java tests/CourseTest.java tests/JarInfoTest.java
 java -ea -cp build/unit org.community.falcon.CourseTest
 java -ea -cp build/unit org.community.falcon.JarInfoTest
 cp LICENSE NOTICE build/assets/
