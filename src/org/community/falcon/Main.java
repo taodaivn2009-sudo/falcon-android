@@ -13,6 +13,8 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
     private static native void frame(float time, float pan, float night,float x,float z,float pitch,boolean world,float altitude,int[] materials);
     private static native void stop();
     private static native int checkComponents();
+    private static native long residentBytes();
+    private static native boolean flight(String path,float[] pose,boolean save);
 
     private final HandlerThread thread = new HandlerThread("Falcon Vulkan");
     private Handler render;
@@ -166,7 +168,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         menu.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
             new int[]{0xf40a0e20,0x990e1127,0x000c142a}));
         root.addView(menu);
-        TextView badge=label("ANDROID    /    COMMUNITY   0.6.1",12,0xffffbc80);
+        TextView badge=label("ANDROID    /    COMMUNITY   0.7.0",12,0xffffbc80);
         badge.setLetterSpacing(.16f);
         badge.setTypeface(Typeface.DEFAULT_BOLD);
         put(menu,badge,0);
@@ -216,6 +218,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
             fps.setVisibility(paused?View.GONE:View.VISIBLE);
             toggle.setText(paused?"Tiếp tục":"Tạm dừng");
         });
+        put(controls,button("Vị trí",false,v->flightMenu()),8);
         put(controls,toggle,8);
         anchor(root,controls,Gravity.TOP|Gravity.CENTER_HORIZONTAL,0,12);
         fps=label("",13,0xffffffff);
@@ -309,6 +312,26 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
             }
         }).start();
     }
+    private void flightMenu(){
+        pad.release();
+        String path=new java.io.File(getFilesDir(),"flight.txt").getAbsolutePath();
+        new AlertDialog.Builder(this).setTitle("Vị trí bay")
+            .setItems(new String[]{"Lưu tại đây (ghi đè điểm cũ)","Về điểm đã lưu","Về điểm xuất phát"},(dialog,action)->{
+                Loop current=loop;
+                render.post(()->{
+                    float[] point=action==2 ? new float[]{0,0,8,0,-.28f} : new float[]{x,z,altitude,yaw,pitch};
+                    boolean ok=action==2 || flight(path,point,action==0);
+                    if(ok && action!=0){
+                        x=point[0]; z=point[1]; altitude=point[2];
+                        yaw=pad.yaw=point[3]; pitch=pad.pitch=point[4];
+                        if(current!=null)current.drewPause=false;
+                    }
+                    String message=ok ? (action==0?"Đã lưu vị trí":action==1?"Đã về điểm đã lưu":"Đã về điểm xuất phát")
+                        : (action==0?"Không lưu được vị trí":"Chưa có điểm lưu hợp lệ");
+                    runOnUiThread(()->Toast.makeText(this,message,Toast.LENGTH_SHORT).show());
+                });
+            }).setNegativeButton("Đóng",null).show();
+    }
     private void runChecks(){
         String[] names={"Phép biến đổi 2D và góc quay","Văn bản và đường dẫn UTF-8",
             "Đọc và ghi cấu hình trong bộ nhớ","Định danh tài nguyên","Đọc hai shader SPIR-V của bản thử"};
@@ -321,8 +344,10 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
                 .setMessage(error.getMessage()).setPositiveButton("Đóng",null).show();
             return;
         }
-        StringBuilder report=new StringBuilder("Falcon Android 0.6.1 · arm64-v8a\n");
+        StringBuilder report=new StringBuilder("Falcon Android 0.7.0 · arm64-v8a\n");
         report.append(Build.MODEL).append(" · Android ").append(Build.VERSION.RELEASE).append("\n");
+        long rss=residentBytes();
+        if(rss>0)report.append("RAM thường trú (RSS) · ").append(rss/1048576).append(" MiB\n");
         if(!gpu.isEmpty())report.append(gpu).append("\n");
         report.append("\n");
         for(int i=0;i<names.length;i++){
@@ -339,7 +364,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
             .setPositiveButton("Đóng",null).show();
     }
     private void about() {
-        new AlertDialog.Builder(this).setTitle("Falcon Android   /   0.6.1")
+        new AlertDialog.Builder(this).setTitle("Falcon Android   /   0.7.0")
             .setMessage("Bản thử đồ họa Vulkan cho Android ARM64. Dùng cần ảo để bay và vuốt màn hình để nhìn quanh. Nút FPS đổi giới hạn tốc độ khung hình.\n\nChưa hỗ trợ mở thế giới hoặc kết nối máy chủ.\n\nMã nguồn Apache 2.0 · Dựa trên itarqos5/Falcon.\n"+gpu)
             .setPositiveButton("Đóng",null)
             .setNegativeButton("Kiểm tra ARM64",(d,w)->runChecks())

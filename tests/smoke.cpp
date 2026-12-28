@@ -11,6 +11,37 @@
     }                                                                          \
   } while (0)
 extern "C" int falcon_component_checks();
+#include <cassert>
+#include <cmath>
+#include <cstdlib>
+#include <string>
+extern "C" bool falcon_flight(const char *, float *, bool) noexcept;
+static void testFlight() {
+  char dir[] = "./flight-XXXXXX";
+  assert(mkdtemp(dir));
+  std::string path = std::string(dir) + "/pose";
+  auto file = path.c_str();
+  float point[] = {12.3456f, -7, 16, 2, -1.42f}, read[5] = {};
+  assert(!falcon_flight(file, read, false));
+  assert(falcon_flight(file, point, true));
+  point[2] = 17;
+  assert(!falcon_flight(file, point, true));
+  point[2] = 16;
+  assert(falcon_flight(file, read, false));
+  for (int i = 0; i < 5; i++)
+    assert(fabs(read[i] - point[i]) < .0001);
+  point[2] = 6.5f;
+  assert(falcon_flight(file, point, true));
+  assert(falcon_flight(file, read, false) && read[2] == 6.5f);
+  auto out = fopen(file, "w");
+  assert(out);
+  fputs("x:nan\nz:0\naltitude:8\nyaw:0\npitch:0\n", out);
+  fclose(out);
+  assert(!falcon_flight(file, read, false) && read[0] == point[0]);
+  unlink(file);
+  rmdir(dir);
+  puts("Flight save, restore, overwrite and invalid data OK");
+}
 int main(int argc, char **argv) {
   std::int32_t pack[16]{};
   if (argc > 1) {
@@ -20,9 +51,11 @@ int main(int argc, char **argv) {
     fclose(input);
   }
   setbuf(stdout, nullptr);
+  testFlight();
   const int checks = falcon_component_checks();
   printf("Falcon component checks: 0x%x (expected 0x1f)\n", checks);
-  if (checks != 31) return 7;
+  if (checks != 31)
+    return 7;
   for (int cycle = 0; cycle < 2; ++cycle) {
     int w = cycle ? 1280 : 640, h = cycle ? 720 : 360;
     AImageReader *reader;

@@ -9,3 +9,6 @@ native/upstream contains unmodified C++ modules from that revision.
 The original paths are src/util/{math,options_file,text_util}.cpp,
 src/assets/resource_location.cpp, their headers under include/falcon,
 and src/vulkan/spirv_reflect.{cpp,hpp}. These are licensed under Apache-2.0.
+
+Also includes falcon/platform/memory.hpp and src/platform/memory.cpp from
+the same revision. The Android port limits malloc_trim to glibc.

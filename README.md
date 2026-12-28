@@ -2,7 +2,7 @@
 
 Bản chuyển thử nghiệm phần đồ họa Vulkan của [Falcon](https://github.com/itarqos5/Falcon) sang Android ARM64. Mã nguồn mở miễn phí theo Apache 2.0. Dự án độc lập do cộng đồng phát triển.
 
-**0.6.1 · Graphics preview** renders an original mountain landscape. Use the virtual stick to fly over the islands and swipe to look around, switch between daylight and night, pause the animation or select a 30/60 FPS cap. The counter measures the preview render loop. No accounts, network permissions or game assets. There is no survival gameplay, game launcher or multiplayer in this build.
+**0.7.0 · Graphics preview** renders an original mountain landscape. Use the virtual stick to fly over the islands and swipe to look around, switch between daylight and night, pause the animation or select a 30/60 FPS cap. The counter measures the preview render loop. No accounts, network permissions or game assets. There is no survival gameplay, game launcher or multiplayer in this build.
 
 ## Requirements
 
@@ -81,3 +81,9 @@ The `shaders` and `log-test` executables are separate upstream tests. The shader
 The menu and flight scene produce upright Android window coordinates. Their swapchain uses the SurfaceView buffer size and identity pre-transform so Android handles screen rotation. Rebuild on resize or an out-of-date swapchain. A persistent suboptimal status alone does not trigger recreation.
 
 Run `build/orientation` alongside the ARM64 smoke test. It injects four simulated transform hints, checks the actual swapchain parameters and compares GPU readbacks of both scenes at 1280×590. It also checks that a suboptimal presentation does not cause repeated recreation. For display QA, launch in both landscape orientations, rotate while flying and verify the horizon, sun and terrain orientation against the Android controls.
+
+## Vị trí bay (0.7.0)
+
+Chọn **Bay qua quần đảo → Vị trí**. Ứng dụng lưu một điểm gồm tọa độ, độ cao và hướng nhìn vào thư mục riêng bằng OptionsFile của Falcon. Lưu lần nữa sẽ ghi đè điểm cũ. Về điểm xuất phát vẫn giữ điểm đã lưu. Xóa dữ liệu ứng dụng sẽ xóa điểm này.
+
+**Giới thiệu → Kiểm tra ARM64** hiển thị thêm RAM thường trú (RSS) của tiến trình khi đọc được.
