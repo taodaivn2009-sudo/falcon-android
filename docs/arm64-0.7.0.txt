@@ -1,0 +1,184 @@
+Falcon Android 0.7.0 / API 28 ARM64
+ab3abc53d4ee54e232aac2917f65a4fbdbb113d942d769b98b78ed186231db31  ../Falcon-Android-0.7.0-arm64.apk
+Upstream baseline
+PASS src/assets/asset_index.cpp
+PASS src/assets/asset_locator.cpp
+PASS src/assets/image.cpp
+PASS src/assets/nbt.cpp
+PASS src/assets/resource_location.cpp
+PASS src/assets/resource_manager.cpp
+PASS src/assets/resource_source.cpp
+PASS src/assets/zip_archive.cpp
+PASS src/audio/audio_engine.cpp
+PASS src/audio/miniaudio_impl.cpp
+PASS src/audio/music_manager.cpp
+PASS src/audio/ogg.cpp
+PASS src/audio/sound_registry.cpp
+PASS src/audio/sound_system.cpp
+PASS src/audio/vorbis_impl.c
+PASS src/client.cpp
+PASS src/client_audio.cpp
+PASS src/client_options.cpp
+PASS src/gfx/backend_opengl.cpp
+PASS src/gfx/gfx_backend.cpp
+PASS src/gfx/gl.cpp
+PASS src/gfx/glsl_preprocessor.cpp
+PASS src/gfx/graphics_api.cpp
+PASS src/gfx/gui_renderer.cpp
+PASS src/gfx/iris_pipeline.cpp
+PASS src/gfx/mipmaps.cpp
+PASS src/gfx/panorama_renderer.cpp
+PASS src/gfx/render_target.cpp
+PASS src/gfx/shader.cpp
+PASS src/gfx/shader_pipeline.cpp
+PASS src/gfx/texture.cpp
+PASS src/gfx/texture_array.cpp
+PASS src/gfx/texture_manager.cpp
+PASS src/jvm/class_file.cpp
+PASS src/jvm/host_natives.cpp
+PASS src/jvm/interp.cpp
+PASS src/jvm/mod_content.cpp
+PASS src/jvm/mod_runtime.cpp
+PASS src/jvm/natives.cpp
+PASS src/jvm/reflect_natives.cpp
+PASS src/jvm/shims.cpp
+PASS src/jvm/shims_game.cpp
+PASS src/jvm/vm.cpp
+PASS src/mods/mod_info.cpp
+PASS src/mods/optimization_mods.cpp
+PASS src/mods/wasm/host_functions.cpp
+PASS src/mods/wasm/manifest.cpp
+PASS src/mods/wasm/mod_host.cpp
+PASS src/mods/wasm/module_file.cpp
+PASS src/mods/wasm/runtime.cpp
+PASS src/packs/mod_packs.cpp
+PASS src/packs/pack_repository.cpp
+PASS src/packs/pack_selection_model.cpp
+PASS src/packs/server_packs.cpp
+PASS src/platform/clipboard.cpp
+PASS src/platform/dialog.cpp
+PASS src/platform/dirs.cpp
+PASS src/platform/file_lock.cpp
+PASS src/platform/http.cpp
+PASS src/platform/http1.cpp
+PASS src/platform/image_decode.cpp
+PASS src/platform/key_names.cpp
+PASS src/platform/mapped_file.cpp
+FAIL src/platform/memory.cpp src/platform/memory.cpp:60:5: error: use of undeclared identifier 'malloc_trim'
+PASS src/platform/ownership.cpp
+PASS src/platform/sampling_profiler.cpp
+PASS src/platform/system_info.cpp
+FAIL src/platform/tls_http.cpp src/platform/tls_http.cpp:3:10: fatal error: 'openssl/err.h' file not found
+PASS src/platform/window.cpp
+PASS src/render/async_cull.cpp
+PASS src/render/block_icons.cpp
+PASS src/render/block_models.cpp
+PASS src/render/entity_model.cpp
+PASS src/render/hand_renderer.cpp
+PASS src/render/item_icons.cpp
+PASS src/render/lod_renderer.cpp
+PASS src/render/mob_anim.cpp
+PASS src/render/mob_renderer.cpp
+PASS src/render/mod_world_draw.cpp
+PASS src/render/particle_emitters.cpp
+PASS src/render/particle_kinds.cpp
+PASS src/render/particle_system.cpp
+PASS src/render/player_body.cpp
+PASS src/render/player_preview.cpp
+PASS src/render/sprite_renderer.cpp
+PASS src/render/world_renderer.cpp
+PASS src/render/world_renderer_draw.cpp
+PASS src/render/world_renderer_edit.cpp
+PASS src/resource_reloader.cpp
+PASS src/shaderpacks/iris_blocks.cpp
+PASS src/shaderpacks/iris_programs.cpp
+PASS src/shaderpacks/iris_uniforms.cpp
+PASS src/shaderpacks/shader_options.cpp
+PASS src/shaderpacks/shader_packs.cpp
+PASS src/software/sw_gl.cpp
+FAIL src/software/sw_present.cpp src/software/sw_present.cpp:19:10: fatal error: 'X11/Xlib.h' file not found
+PASS src/software/sw_raster.cpp
+PASS src/text/font.cpp
+PASS src/text/language.cpp
+PASS src/text/styled_text.cpp
+PASS src/text/text_layout.cpp
+PASS src/ui/confirm_screen.cpp
+PASS src/ui/gui_graphics.cpp
+PASS src/ui/list_screen.cpp
+PASS src/ui/screen.cpp
+PASS src/ui/scroll_list.cpp
+PASS src/ui/sprite_manager.cpp
+PASS src/ui/text_edit.cpp
+PASS src/ui/widgets.cpp
+PASS src/util/base64.cpp
+FAIL src/util/log.cpp src/util/log.cpp:562:19: error: use of undeclared identifier 'backtrace'
+PASS src/util/math.cpp
+PASS src/util/options_file.cpp
+PASS src/util/server_address.cpp
+PASS src/util/text_util.cpp
+PASS src/vulkan/gl_buffers.cpp
+PASS src/vulkan/gl_draw.cpp
+PASS src/vulkan/gl_misc.cpp
+PASS src/vulkan/gl_programs.cpp
+PASS src/vulkan/gl_textures.cpp
+PASS src/vulkan/shader_registry.cpp
+PASS src/vulkan/spirv_data.cpp
+PASS src/vulkan/spirv_reflect.cpp
+PASS src/vulkan/vk_api.cpp
+PASS src/vulkan/vk_backend.cpp
+PASS src/vulkan/vk_core.cpp
+PASS src/vulkan/vk_swapchain.cpp
+Android changes
+PASS src/platform/memory.cpp
+PASS src/platform/tls_http.cpp
+PASS src/util/log.cpp
+PASS src/software/sw_present.cpp
+Offline TLS context OK, RSS 45113344 bytes
+Android CPU presenter: 2048 pixels OK
+log tests passed
+vulkan shader tests
+all vulkan shader tests passed
+Flight save, restore, overwrite and invalid data OK
+Falcon component checks: 0x1f (expected 0x1f)
+Mali-G68  /  Vulkan 1.3.219 / 640x360
+frame 0 RGB sum 59034784
+frame 12 RGB sum 41100074
+Mali-G68  /  Vulkan 1.3.219 / 1280x720
+frame 0 RGB sum 426492866
+frame 12 RGB sum 233455519
+PASS: 48 frames, two surfaces, teardown + restart
+hint=1 preTransform=1 extent=1280x590
+hint=2 preTransform=1 extent=1280x590
+hint=8 preTransform=1 extent=1280x590
+hint=4 preTransform=1 extent=1280x590
+PASS: four simulated transforms, menu and flight match upright reference
+aurora
+Flight save, restore, overwrite and invalid data OK
+Falcon component checks: 0x1f (expected 0x1f)
+Mali-G68  /  Vulkan 1.3.219 / 640x360
+frame 0 RGB sum 68759939
+frame 12 RGB sum 41100074
+Mali-G68  /  Vulkan 1.3.219 / 1280x720
+frame 0 RGB sum 439726787
+frame 12 RGB sum 238644984
+PASS: 48 frames, two surfaces, teardown + restart
+ember
+Flight save, restore, overwrite and invalid data OK
+Falcon component checks: 0x1f (expected 0x1f)
+Mali-G68  /  Vulkan 1.3.219 / 640x360
+frame 0 RGB sum 73248183
+frame 12 RGB sum 41100074
+Mali-G68  /  Vulkan 1.3.219 / 1280x720
+frame 0 RGB sum 458799823
+frame 12 RGB sum 229900721
+PASS: 48 frames, two surfaces, teardown + restart
+snow
+Flight save, restore, overwrite and invalid data OK
+Falcon component checks: 0x1f (expected 0x1f)
+Mali-G68  /  Vulkan 1.3.219 / 640x360
+frame 0 RGB sum 77786003
+frame 12 RGB sum 41100074
+Mali-G68  /  Vulkan 1.3.219 / 1280x720
+frame 0 RGB sum 536949920
+frame 12 RGB sum 245814434
+PASS: 48 frames, two surfaces, teardown + restart

@@ -72,7 +72,7 @@ Mở **Giới thiệu → Kiểm tra ARM64**. Ứng dụng kiểm tra phép bi�
 
 On Linux x86-64 with Android NDK 27.2.12479018, set ANDROID_NDK_HOME and run `tools/arm64-check.sh`, or start the **Falcon upstream ARM64 checks** workflow. The script fetches the pinned source and verifies hashes. It compiles selected translation units independently for API 28. See `build/arm64-check/out/units.txt` for each result, even on a green CI run. This inventory includes the base, Vulkan, UI, audio, render, packs and top-level client sources. It excludes the full gameplay tree, launcher, generated icon, wasm3 runtime dependency and final desktop linking. GLFW headers alone do not supply a working Android window backend.
 
-The `shaders` and `log-test` executables are separate upstream tests. The shader test targets API 28. The standalone log test receives the allocator portability patch after the unmodified inventory and targets API 35 for native backtraces. This does not change the APK minimum API 28. Run each in a private writable Android directory with TMPDIR set to a fresh subdirectory. The shader test reads SPIR-V metadata without rendering. The Android APK and its own smoke tests build separately with `build.sh`.
+The `shaders` and `log-test` executables are separate upstream tests. Both target API 28. The patched log test omits native backtrace capture below API 33. Run each in a private writable Android directory with TMPDIR set to a fresh subdirectory. The shader test reads SPIR-V metadata without rendering. The Android APK and its own smoke tests build separately with `build.sh`.
 
 [Xem kết quả kiểm tra ARM64 bản 0.6.0](docs/arm64-0.6.0.md)
 
@@ -87,3 +87,5 @@ Run `build/orientation` alongside the ARM64 smoke test. It injects four simulate
 Chọn **Bay qua quần đảo → Vị trí**. Ứng dụng lưu một điểm gồm tọa độ, độ cao và hướng nhìn vào thư mục riêng bằng OptionsFile của Falcon. Lưu lần nữa sẽ ghi đè điểm cũ. Về điểm xuất phát vẫn giữ điểm đã lưu. Xóa dữ liệu ứng dụng sẽ xóa điểm này.
 
 **Giới thiệu → Kiểm tra ARM64** hiển thị thêm RAM thường trú (RSS) của tiến trình khi đọc được.
+
+[Xem phạm vi kiểm thử và kết quả bản 0.7.0](docs/arm64-0.7.0.md)
