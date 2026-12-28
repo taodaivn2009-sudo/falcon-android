@@ -2,7 +2,7 @@
 
 Bản chuyển thử nghiệm phần đồ họa Vulkan của [Falcon](https://github.com/itarqos5/Falcon) sang Android ARM64. Mã nguồn mở miễn phí theo Apache 2.0. Dự án độc lập do cộng đồng phát triển.
 
-**0.3.0 · Graphics preview** renders an original mountain landscape. Use the virtual stick to fly over the islands and swipe to look around, switch between daylight and night, pause the animation or select a 30/60 FPS cap. The counter measures the preview render loop. No accounts, network permissions or game assets. There is no survival gameplay, game launcher or multiplayer in this build.
+**0.4.0 · Graphics preview** renders an original mountain landscape. Use the virtual stick to fly over the islands and swipe to look around, switch between daylight and night, pause the animation or select a 30/60 FPS cap. The counter measures the preview render loop. No accounts, network permissions or game assets. There is no survival gameplay, game launcher or multiplayer in this build.
 
 ## Requirements
 
@@ -30,9 +30,12 @@ CI only produces unsigned APKs. Keep your signing keys outside the repository.
 
 Contributions welcome through issues and pull requests. Please use original assets and omit private credentials. See [NOTICE](NOTICE) and [LICENSE](LICENSE).
 
-## Joystick layouts (0.2)
+## Điều khiển (0.4)
 
-Open **Cần ảo → Nhập JSON** and select a [Zalith Launcher 2 layout](https://github.com/ZalithLauncher/ZalithLauncher2/blob/main/ZalithLauncher/src/main/assets/default_layout.json) up to 1 MiB. This independent reader imports the first joystick from a non-hidden layer. Position is normalized to the remaining free space, diameter limited to 16–55% of display height. Other buttons, styles, lock events and layer switching are unsupported. Use **Mặc định** to restore the default. No Zalith code or assets are bundled.
+- Chọn **Điều khiển → Chỉnh sửa**. Kéo để di chuyển, chạm để chọn rồi bấm **−** hoặc **+**. **Phím** cho phép bật và ẩn từng nút. **Đặt lại** khôi phục bố cục mặc định trong bản nháp. **Lưu** ghi thay đổi trên máy, **Hủy** quay lại bố cục đã lưu.
+- Cần ảo hoặc W/A/S/D điều khiển hướng bay. Giữ **Lên** (Space) hoặc **Xuống** (Shift trái) để đổi độ cao từ 6,5 đến 16. **Nhanh** (Ctrl trái) tăng gấp đôi tốc độ ngang. Vuốt ngoài nút để xoay camera.
+- **Điều khiển → Nhập JSON** đọc [bố cục Zalith Launcher 2](https://github.com/ZalithLauncher/ZalithLauncher2/blob/main/ZalithLauncher/src/main/assets/default_layout.json) tối đa 1 MiB. Thao tác nhập lưu ngay các mục hỗ trợ. Các vị trí khác giữ nguyên. Ứng dụng đọc cần ảo và nút đơn đầu tiên của mỗi phím trên các lớp không ẩn. Kích thước nút tròn dựa trên chiều cao phần trăm nếu tham chiếu chiều cao màn hình. Vùng trên dành cho thanh công cụ.
+- Chưa hỗ trợ macro, chế độ bật/tắt, kiểu nút gốc hay chuyển lớp. Bộ đọc JSON độc lập, không đóng gói mã hoặc tài nguyên của Zalith.
 
 The original island shader traces a height field from a free camera. Rendering is capped at 1280×720 to bound memory use. This demo does not load saves or game assets.
 

@@ -10,13 +10,13 @@ import java.util.concurrent.CountDownLatch;
 
 public final class Main extends Activity implements SurfaceHolder.Callback {
     private static native String start(Surface surface);
-    private static native void frame(float time, float pan, float night,float x,float z,float pitch,boolean world);
+    private static native void frame(float time, float pan, float night,float x,float z,float pitch,boolean world,float altitude);
     private static native void stop();
 
     private final HandlerThread thread = new HandlerThread("Falcon Vulkan");
     private Handler render;
     private SurfaceView surface;
-    private LinearLayout menu, controls;
+    private LinearLayout menu, controls,editor;
     private TextView aboutButton, device, fps, play, toggle, mode, rate;
     private volatile float night;
     private volatile boolean paused;
@@ -29,7 +29,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
     private int quality;
     private volatile boolean smooth;
     // Render-thread state survives activity pauses and surface replacements.
-    private float x,z,time,yaw,pitch=-.28f;
+    private float altitude=8,x,z,time,yaw,pitch=-.28f;
     private final int[] widths={640,960,1280};
     private void resizeSurface(){
         int w=surface.getWidth(),h=surface.getHeight();
@@ -151,7 +151,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         menu.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
             new int[]{0xf40a0e20,0x990e1127,0x000c142a}));
         root.addView(menu);
-        TextView badge=label("ANDROID    /    COMMUNITY   0.3",12,0xffffbc80);
+        TextView badge=label("ANDROID    /    COMMUNITY   0.4",12,0xffffbc80);
         badge.setLetterSpacing(.16f);
         badge.setTypeface(Typeface.DEFAULT_BOLD);
         put(menu,badge,0);
@@ -176,7 +176,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
             Toast.makeText(this,"Giới hạn "+cap+" FPS",Toast.LENGTH_SHORT).show();
         });
         put(row,rate,0);
-        put(row,button("Cần ảo",false,v->layoutDialog()),10);
+        put(row,button("Điều khiển",false,v->layoutDialog()),10);
         put(row,button("Cài đặt",false,v->settings()),10);
         aboutButton=button("Giới thiệu",false,v->about());
         anchor(root,aboutButton,Gravity.BOTTOM|Gravity.RIGHT,32,14);
@@ -204,15 +204,40 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         fps.setBackgroundColor(0xb3101428);
         fps.setPadding(dp(12),dp(7),dp(12),dp(7));
         anchor(root,fps,Gravity.TOP|Gravity.RIGHT,32,16);
+        editor=new LinearLayout(this);
+        put(editor,button("Hủy",false,v->finishEdit(false)),0);
+        put(editor,button("Phím",false,v->chooseKeys()),6);
+        put(editor,button("−",false,v->pad.resize(-200)),6);
+        put(editor,button("+",false,v->pad.resize(200)),6);
+        put(editor,button("Đặt lại",false,v->pad.reset()),6);
+        put(editor,button("Lưu",true,v->finishEdit(true)),6);
+        anchor(root,editor,Gravity.TOP|Gravity.CENTER_HORIZONTAL,0,8);
         showScene(false);
         setContentView(root);
     }
+    private void chooseKeys(){
+        String[] names={"Bay lên · Space","Hạ xuống · Shift","Tăng tốc · Ctrl","Tiến · W","Trái · A","Lùi · S","Phải · D"};
+        boolean[] visible=new boolean[names.length];
+        for(int i=0;i<names.length;i++)visible[i]=pad.visible(i+1);
+        new AlertDialog.Builder(this).setTitle("Phím hiển thị")
+            .setMultiChoiceItems(names,visible,(d,i,checked)->pad.showKey(i+1,checked))
+            .setPositiveButton("Xong",null).show();
+    }
+    private void finishEdit(boolean save){
+        pad.finish(save);
+        showScene(false);
+    }
     private void layoutDialog(){
-        new AlertDialog.Builder(this).setTitle("Cần ảo · Zalith Launcher 2")
-            .setMessage("Nhập vị trí và kích thước cần ảo đầu tiên trong lớp đang hiện. Các phím khác sẽ được bỏ qua.")
+        new AlertDialog.Builder(this).setTitle("Điều khiển")
+            .setMessage("Kéo để di chuyển, chạm chọn rồi dùng − hoặc + để đổi kích thước. Vào Phím để thêm hoặc ẩn nút.\n\nNhập JSON Zalith Launcher 2 hỗ trợ cần ảo, W/A/S/D, Space, Shift trái và Ctrl trái.")
             .setNegativeButton("Đóng",null)
-            .setNeutralButton("Mặc định",(d,w)->pad.reset())
-            .setPositiveButton("Nhập JSON",(d,w)->{
+            .setNeutralButton("Nhập JSON",(d,w)->pickLayout())
+            .setPositiveButton("Chỉnh sửa",(d,w)->{
+                pad.edit();
+                showScene(true);
+            }).show();
+    }
+    private void pickLayout(){
                 android.content.Intent picker=new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT);
                 picker.addCategory(android.content.Intent.CATEGORY_OPENABLE);
                 picker.setType("*/*");
@@ -220,7 +245,6 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
                 catch(android.content.ActivityNotFoundException e){
                     Toast.makeText(this,"Thiếu trình chọn tệp",Toast.LENGTH_SHORT).show();
                 }
-            }).show();
     }
     @Override protected void onActivityResult(int request,int result,android.content.Intent data){
         super.onActivityResult(request,result,data);
@@ -239,10 +263,10 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
                 String json=out.toString("UTF-8");
                 runOnUiThread(()->{
                     try{
-                        pad.load(json);
-                        Toast.makeText(this,"Đã lưu cần ảo",Toast.LENGTH_SHORT).show();
+                        int count=pad.load(json);
+                        Toast.makeText(this,"Đã nhập "+count+" mục điều khiển",Toast.LENGTH_SHORT).show();
                     }catch(org.json.JSONException|StackOverflowError e){
-                        Toast.makeText(this,"Không tìm thấy cần ảo hợp lệ",Toast.LENGTH_LONG).show();
+                        Toast.makeText(this,"Không tìm thấy nút được hỗ trợ",Toast.LENGTH_LONG).show();
                     }
                 });
             }catch(Exception e){
@@ -251,7 +275,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         }).start();
     }
     private void about() {
-        new AlertDialog.Builder(this).setTitle("Falcon Android   /   0.3.0")
+        new AlertDialog.Builder(this).setTitle("Falcon Android   /   0.4.0")
             .setMessage("Bản thử đồ họa Vulkan cho Android ARM64. Dùng cần ảo để bay và vuốt màn hình để nhìn quanh. Nút FPS đổi giới hạn tốc độ khung hình.\n\nChưa hỗ trợ mở thế giới hoặc kết nối máy chủ.\n\nMã nguồn Apache 2.0 · Dựa trên itarqos5/Falcon.\n"+gpu)
             .setPositiveButton("Đóng",null)
             .setNeutralButton("Mã nguồn",(d,w)->{
@@ -268,13 +292,14 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         aboutButton.setVisibility(show?View.GONE:View.VISIBLE);
         exploring=show;
         menu.setVisibility(show?View.GONE:View.VISIBLE);
-        controls.setVisibility(show?View.VISIBLE:View.GONE);
-        fps.setVisibility(show?View.VISIBLE:View.GONE);
-        if(show) Toast.makeText(this,"Cần ảo để bay · Vuốt để nhìn quanh",Toast.LENGTH_SHORT).show();
+        editor.setVisibility(show&&pad.editing?View.VISIBLE:View.GONE);
+        controls.setVisibility(show&&!pad.editing?View.VISIBLE:View.GONE);
+        fps.setVisibility(show&&!pad.editing?View.VISIBLE:View.GONE);
+        if(show) Toast.makeText(this,pad.editing?"Kéo nút để di chuyển · Chạm để chọn":"Giữ Lên hoặc Xuống để đổi độ cao",Toast.LENGTH_SHORT).show();
         else {mode.setEnabled(true);paused=false;toggle.setText("Tạm dừng");}
     }
     @Override public void onBackPressed(){
-        if(exploring)showScene(false); else super.onBackPressed();
+        if(pad.editing)finishEdit(false); else if(exploring)showScene(false); else super.onBackPressed();
     }
 
     // Only this worker touches the upstream singleton, including teardown.
@@ -318,14 +343,18 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
                     float blend=smooth?1-(float)Math.exp(-dt*22):1;
                     yaw+=(pad.yaw-yaw)*blend;
                     pitch+=(pad.pitch-pitch)*blend;
-                    float step=dt*6;
+                    int keys=pad.held;
+                    altitude=Math.max(6.5f,Math.min(16f,altitude+dt*4*((keys>>1&1)-(keys>>2&1))));
+                    float side=pad.strafe+(keys>>7&1)-(keys>>5&1);
+                    float ahead=pad.forward+(keys>>4&1)-(keys>>6&1);
+                    float step=dt*((keys&8)!=0?12:6)/Math.max(1f,(float)Math.hypot(side,ahead));
                     float c=(float)Math.cos(yaw),s=(float)Math.sin(yaw);
-                    x+=step*(pad.strafe*c+pad.forward*s);
-                    z+=step*(pad.forward*c-pad.strafe*s);
+                    x+=step*(side*c+ahead*s);
+                    z+=step*(ahead*c-side*s);
                 }
                 last=now;
                 lighting+=(night-lighting)*.14f;
-                frame(time,world?yaw:0,lighting,x,z,pitch,world);
+                frame(time,world?yaw:0,lighting,x,z,pitch,world,altitude);
                 count++;
                 if(now-since>=1000000000L){
                     String value=Math.round(count*1e9/(now-since))+" FPS";

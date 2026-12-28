@@ -23,7 +23,7 @@ int main() {
     uint64_t day = 0;
     for (int i = 0; i < 24; ++i) {
       sky::render(i / 30.f, i / 200.f, i >= 12 ? 1.f : 0.f, i * .05f, 0, -.28f,
-                  cycle);
+                  cycle, i == 0 ? 8.f : (i % 2 ? 6.5f : 14.f));
       AImage *image = nullptr;
       int status = -1;
       for (int t = 0; t < 100 && status; ++t) {

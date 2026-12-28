@@ -1,5 +1,5 @@
 #version 450
-layout(push_constant) uniform State {vec2 size; float time; float pan; float night; float x; float z; float pitch; float world;} scene;
+layout(push_constant) uniform State {vec2 size; float time; float pan; float night; float x; float z; float pitch; float world; float altitude;} scene;
 layout(location=0) out vec4 pixel;
 float hash(float x) {return fract(sin(mod(x,512.)*43.27)*952.73);}
 // Column traversal through a terraced archipelago.
@@ -13,7 +13,7 @@ vec3 islands(vec2 uv) {
     vec3 forward=vec3(sin(a),0.,cos(a));
     vec3 ray=normalize(forward*(cos(b)-q.y*sin(b))+vec3(0,sin(b)+q.y*cos(b),0)
                     +q.x*vec3(cos(a),0,-sin(a)));
-    vec3 origin=vec3(scene.x,8.,scene.z);
+    vec3 origin=vec3(scene.x,scene.altitude,scene.z);
     float n=scene.night;
     vec3 mist=mix(vec3(1.,.74,.55),vec3(.22,.31,.56),n);
     vec3 sky=mix(mist,mix(vec3(.21,.45,.67),vec3(.025,.04,.14),n),smoothstep(0.,.58,ray.y));
@@ -22,8 +22,8 @@ vec3 islands(vec2 uv) {
     sky+=vec3(1,.86,.58)*(.24*exp(-d*7.)+1.-smoothstep(.078,.081,d));
     // Maximum column height is floor(1.45 + 1.72*2.5 + .68) = 6.
     // Start just above that plane and skip rays fully obscured by fog.
-    if(ray.y>=-1.99/41.)return sky;
-    float enter=-1.99/ray.y;
+    if(ray.y>=(6.01-origin.y)/41.)return sky;
+    float enter=(6.01-origin.y)/ray.y;
     vec2 start=origin.xz+ray.xz*enter;
     vec2 cell=floor(start);
     vec2 inv=1./max(abs(ray.xz),vec2(.000001));

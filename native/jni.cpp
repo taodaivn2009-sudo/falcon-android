@@ -23,9 +23,9 @@ Java_org_community_falcon_Main_start(JNIEnv *env, jclass, jobject surface) {
 }
 extern "C" JNIEXPORT void JNICALL Java_org_community_falcon_Main_frame(
     JNIEnv *env, jclass, jfloat time, jfloat pan, jfloat night, jfloat x,
-    jfloat z, jfloat pitch, jboolean world) {
+    jfloat z, jfloat pitch, jboolean world, jfloat altitude) {
   try {
-    sky::render(time, pan, night, x, z, pitch, world);
+    sky::render(time, pan, night, x, z, pitch, world, altitude);
   } catch (const std::exception &e) {
     env->ThrowNew(env->FindClass("java/lang/IllegalStateException"), e.what());
   }

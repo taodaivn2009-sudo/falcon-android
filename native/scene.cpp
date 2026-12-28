@@ -10,7 +10,7 @@ VkPipeline pipeline{};
 VkPipelineLayout layout{};
 VkShaderModule modules[2]{};
 struct Params {
-  float width, height, time, pan, night, x, z, pitch, world;
+  float width, height, time, pan, night, x, z, pitch, world, altitude;
 };
 void check(VkResult value, const char *label) {
   if (value != VK_SUCCESS)
@@ -94,7 +94,7 @@ std::string open(ANativeWindow *window) {
   return core().deviceName + "  /  Vulkan " + core().versionText;
 }
 void render(float time, float pan, float night, float x, float z, float pitch,
-            float world) {
+            float world, float altitude) {
   ensureBackbuffer();
   auto &bb = backbuffer();
   auto cb = cmd();
@@ -111,8 +111,8 @@ void render(float time, float pan, float night, float x, float z, float pitch,
   ri.renderArea.extent = {bb.width, bb.height};
   ri.colorAttachmentCount = 1;
   ri.pColorAttachments = &color;
-  Params p{
-      float(bb.width), float(bb.height), time, pan, night, x, z, pitch, world};
+  Params p{float(bb.width), float(bb.height), time, pan, night, x, z, pitch,
+           world,           altitude};
   VkViewport viewport{0, 0, p.width, p.height, 0, 1};
   api::vkCmdBeginRendering(cb, &ri);
   api::vkCmdSetViewport(cb, 0, 1, &viewport);
