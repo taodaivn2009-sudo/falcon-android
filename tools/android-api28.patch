@@ -1,0 +1,74 @@
+--- a/src/util/log.cpp
++++ b/src/util/log.cpp
+@@ -37,7 +37,10 @@
+ #include <windows.h>
+ #include <dbghelp.h>
+ #else
++#if !defined(__ANDROID__) || __ANDROID_API__ >= 33
++#define FALCON_NATIVE_BACKTRACE
+ #include <execinfo.h>
++#endif
+ #include <unistd.h>
+ #endif
+ 
+@@ -558,9 +561,10 @@
+     if (state().crashing.exchange(true)) _exit(3);
+     const char* name = signal == SIGABRT ? "abort() was called (a failed check, or the runtime gave up)" : signal == SIGSEGV ? "invalid memory access (segmentation fault)"
+                        : signal == SIGBUS ? "bus error" : signal == SIGFPE ? "arithmetic error" : "illegal instruction";
++    std::vector<std::string> stack;
++#ifdef FALCON_NATIVE_BACKTRACE
+     void* frames[48];
+     const int n = backtrace(frames, 48);
+-    std::vector<std::string> stack;
+     if (char** symbols = backtrace_symbols(frames, n)) {
+         for (int i = 1; i < n; ++i) {
+             std::string line = symbols[i];
+@@ -576,6 +580,7 @@
+         }
+         std::free(symbols);
+     }
++#endif
+     finishCrash(name, "", stack, "");
+     _exit(3);
+ }
+@@ -597,13 +602,15 @@
+ #ifdef _WIN32
+     finishCrash(what, "", stackHere(), "");
+ #else
++    std::vector<std::string> stack;
++#ifdef FALCON_NATIVE_BACKTRACE
+     void* frames[48];
+     const int n = backtrace(frames, 48);
+-    std::vector<std::string> stack;
+     if (char** symbols = backtrace_symbols(frames, n)) {
+         for (int i = 1; i < n; ++i) stack.push_back(symbols[i]);
+         std::free(symbols);
+     }
++#endif
+     finishCrash(what, "", stack, "");
+ #endif
+     std::_Exit(3);
+@@ -778,7 +785,7 @@
+     std::vector<std::string> stack;
+ #ifdef _WIN32
+     stack = stackHere();
+-#else
++#elif defined(FALCON_NATIVE_BACKTRACE)
+     void* frames[48];
+     const int n = backtrace(frames, 48);
+     if (char** symbols = backtrace_symbols(frames, n)) {
+--- a/src/software/sw_present.cpp
++++ b/src/software/sw_present.cpp
+@@ -1,3 +1,6 @@
++#ifdef __ANDROID__
++#include "android_present.hpp"
++#else
+ // Puts the finished picture in the window: GDI on Windows (StretchDIBits exists since long before Windows 2000), Xlib on Linux (loaded at run time, as GLFW
+ // loads it: nothing is linked), and the backend's row in the table.
+ #include "sw_state.hpp"
+@@ -248,3 +251,5 @@
+ void registerSoftwareBackend() { registerGfxBackend(kBackend); }
+ 
+ }  // namespace falcon
++
++#endif

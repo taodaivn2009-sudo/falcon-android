@@ -2,7 +2,7 @@ name: Falcon upstream ARM64 checks
 on:
   workflow_dispatch:
   push:
-    paths: ['tools/arm64-check.sh', 'tools/headers.sha256', 'tools/memory.patch', '.github/workflows/compatibility.yml']
+    paths: ['tools/**', 'tests/platform_link.cpp', '.github/workflows/compatibility.yml']
 permissions:
   contents: read
 jobs:
