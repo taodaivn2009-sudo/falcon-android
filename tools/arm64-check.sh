@@ -15,6 +15,7 @@ tar xzf upstream.tgz
  base=https://raw.githubusercontent.com
  curl -fsSL --retry 3 "$base/glfw/glfw/3.4/include/GLFW/glfw3.h" -o GLFW/glfw3.h
  curl -fsSL --retry 3 "$base/nlohmann/json/v3.11.3/single_include/nlohmann/json.hpp" -o nlohmann/json.hpp
+ curl -fsSL --retry 3 "$base/nlohmann/json/v3.11.3/single_include/nlohmann/json_fwd.hpp" -o nlohmann/json_fwd.hpp
  for h in stb_image.h stb_image_write.h stb_vorbis.c; do
    curl -fsSL --retry 3 "$base/nothings/stb/9600522de53973336fa033a289858a4354cbb04c/$h" -o "$h"
  done
@@ -34,7 +35,7 @@ compile_unit(){
   local src="$1" name="${1//\//_}"
   local -a cmd=("$cxx" -std=c++20)
   if [[ $src == *.c ]]; then cmd=("$cc" -std=c11); fi
-  if "${cmd[@]}" -fPIC -Iinclude -I../inc -DFALCON_HAS_VULKAN=1 -DVK_NO_PROTOTYPES -c "$src" -o "../obj/$name.o" >"../logs/$name" 2>&1; then
+  if "${cmd[@]}" -fPIC -Iinclude -I../inc -DGLFW_INCLUDE_NONE -DFALCON_HAS_VULKAN=1 -DVK_NO_PROTOTYPES -c "$src" -o "../obj/$name.o" >"../logs/$name" 2>&1; then
     printf 'PASS %s\n' "$src"
   else
     printf 'FAIL %s %s\n' "$src" "$(grep -m1 'error:' "../logs/$name" || head -1 "../logs/$name")"
@@ -47,4 +48,6 @@ tar czf ../out/diagnostics.tar.gz -C .. logs
 flags=(-std=c++20 -Iinclude -I../inc -ffunction-sections -fdata-sections -Wl,--gc-sections -static-libstdc++ -Wl,-z,max-page-size=16384)
 "$cxx" "${flags[@]}" tests/test_vulkan_shaders.cpp src/vulkan/{spirv_data,spirv_reflect,shader_registry}.cpp -o ../out/shaders
 patch -p1 < "$here/memory.patch"
-"$cxx" "${flags[@]}" tests/test_log.cpp src/util/log.cpp src/platform/{dirs,memory,system_info}.cpp -o ../out/log-test
+# Exercise the original execinfo implementation on recent Android. Keep the
+# source inventory, shader tests and APK on API 28.
+"$ndk/aarch64-linux-android35-clang++" "${flags[@]}" tests/test_log.cpp src/util/log.cpp src/platform/{dirs,memory,system_info}.cpp -o ../out/log-test
