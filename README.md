@@ -2,13 +2,19 @@
 
 Bản chuyển thử nghiệm phần đồ họa Vulkan của [Falcon](https://github.com/itarqos5/Falcon) sang Android ARM64. Mã nguồn mở miễn phí theo Apache 2.0. Dự án độc lập do cộng đồng phát triển.
 
-## 0.9.0-alpha.1 · Hồ sơ Java 26.4
+## 0.9.0-alpha.2 · Xem địa hình 3D độc lập
 
-Chọn **Java 26.4 → Nhập vào Zalith** để gửi hồ sơ [Modrinth](https://support.modrinth.com/en/articles/8802351-modrinth-modpack-format-mrpack) đến [Zalith Launcher 2](https://github.com/ZalithLauncher/ZalithLauncher2/releases). Nếu chưa cài Zalith, nút sẽ mở trang phát hành. Có thể lưu tệp .mrpack qua **Tùy chọn** và nhập thủ công. Hồ sơ chỉ yêu cầu Minecraft 26.4, không có mod hoặc tệp game.
+- Chọn **Địa hình 3D → Bay thử**. Vùng mẫu tự tạo đi kèm APK. Không cần launcher, JAR, tài khoản hoặc mạng.
+- Chọn **Địa hình 3D → Chọn .mca** để mở một tệp vùng cục bộ. Phạm vi định dạng giống trình xem 2D bên dưới. Tệp được mở để đọc. Phần chưa có mẫu độ cao được để trống.
+- Dùng cần ảo và vuốt để điều hướng. **Lên**, **Xuống**, **Nhanh**, phím vật lý, chuyển sáng tối, tạm dừng và **Đặt lại** đều dùng được trong chế độ địa hình. **Đặt lại** đặt camera về góc nhìn ban đầu.
+- Java quản lý giao diện Android, cảm ứng và việc chọn tệp. C++20 đọc NBT của chunk, dựng lưới, tính chuyển động camera và gửi lệnh Vulkan. Các shader GLSL chiếu phối cảnh và tô màu theo độ cao, độ dốc và khoảng cách. Lưới đầy đủ có 262.144 đỉnh và 522.242 tam giác. Chỉ tải lại khi đổi vùng hoặc khởi tạo lại bề mặt.
+- Độ cao được chuẩn hóa trong khoảng 0–80 để quan sát địa hình. Trình xem không tái tạo vật liệu, sinh vật, hang động hay phiên chơi Java Edition. Chế độ bản đồ 2D hiển thị độ cao gốc.
 
-Xác nhận cài đặt trong Zalith, dùng tài khoản có quyền chơi và chọn Java 25. Zalith quản lý tải xuống, đăng nhập và khởi chạy. Falcon không tự khởi chạy được thế giới 26.4. Chưa thử quy trình nhập và chơi trên thiết bị.
+Ứng dụng không tìm hoặc mở Zalith. Chức năng nhập bố cục vẫn hoạt động. Tùy chọn **Dữ liệu → Kiểm tra… → Xuất hồ sơ .mrpack** lưu cấu hình rời nếu cần.
 
-**Java 26.4 → Tùy chọn → Kiểm tra JAR gốc 26.4** đối chiếu kích thước và SHA-1 với [mô tả bản phát hành của Mojang](https://piston-meta.mojang.com/v1/packages/939140a66838424aa7b3e2e2457bdfba2577f29c/26.4.json). Đây là đối chiếu tệp với bản cụ thể, không kiểm tra quyền sở hữu hoặc khả năng chạy. Chức năng nhập ZIP của Falcon hiển thị thêm kết quả đối chiếu danh mục. Kết quả không khớp không ngăn nhập dữ liệu tùy chỉnh.
+[Kiểm thử thiết bị](docs/arm64-0.9.0-alpha.2.txt) · [Build APK](https://github.com/taodaivn2009-sudo/falcon-android/actions/runs/52270760292)
+
+**Dữ liệu → Kiểm tra… → Xem phiên bản JAR** đối chiếu kích thước và SHA-1 với [mô tả bản phát hành của Mojang](https://piston-meta.mojang.com/v1/packages/939140a66838424aa7b3e2e2457bdfba2577f29c/26.4.json). Đây là đối chiếu tệp với bản cụ thể, không kiểm tra quyền sở hữu hoặc khả năng chạy. Chức năng nhập ZIP của Falcon hiển thị thêm kết quả đối chiếu danh mục. Kết quả không khớp không ngăn nhập dữ liệu tùy chỉnh.
 
 **Offline terrain viewer** renders an original mountain landscape. Use the virtual stick to fly over the islands and swipe to look around, switch between daylight and night, pause the animation or select a 30/60 FPS cap. The counter measures the preview render loop. No accounts, network permissions or game assets. There is no survival gameplay, game launcher or multiplayer in this build.
 
@@ -68,7 +74,7 @@ ZIP chứa versions/26.4/26.4.jar, versions/26.4/26.4.json, assets/indexes/&lt;i
 
 ## Lộ trình cộng đồng
 
-Mục tiêu 0.9 là kiểm chứng khả năng chơi Java 26.4. Cần có bằng chứng chạy phiên chơi trên thiết bị, điều khiển, hiển thị và thoát an toàn trước khi xác nhận hỗ trợ. 0.9.0-alpha.1 chưa tích hợp phiên chơi đó. 1.0 là mốc dự kiến phát hành chính thức sau khi kiểm tra độ ổn định.
+Mục tiêu 0.9 là kiểm chứng khả năng chơi Java 26.4. Cần có bằng chứng chạy phiên chơi trên thiết bị, điều khiển, hiển thị và thoát an toàn trước khi xác nhận hỗ trợ. 0.9.0-alpha.2 chưa tích hợp phiên chơi đó. 1.0 là mốc dự kiến phát hành chính thức sau khi kiểm tra độ ổn định.
 
 ## Requirements
 
@@ -91,7 +97,7 @@ CI only produces unsigned APKs. Keep your signing keys outside the repository.
 
 - [Upstream revision](https://github.com/itarqos5/Falcon/tree/7df41e7cf7db014c9df53ad88a99277b74470c1e/src/vulkan) provides the device selection, Vulkan resources, synchronization and swapchain in `native/falcon`. The Android adapter replaces GLFW with libvulkan and ANativeWindow.
 - The Java Activity owns the SurfaceView. A worker thread calls the C++ renderer via JNI. The shader sources live in `shaders/`.
-- The standalone Android executable `build/smoke` needs libfalcon.so from the APK on its library path. Run it in a writable directory. It presents 48 frames to two AImageReader surfaces, checks day/night RGB sums, compares frames with and without the first ring and saves five PPM files. It does not exercise the Activity.
+- The standalone Android executable `build/smoke` needs libfalcon.so from the APK on its library path. Run it in a writable directory. It presents 48 frames to two AImageReader surfaces, checks day/night RGB sums, compares frames with and without the first ring and saves six PPM files. It does not exercise the Activity.
 - For device QA, check first launch, swipe, toggles, the back button, rotation, background and resume. Report your device, Android version, GPU, Vulkan version and the steps to reproduce.
 
 Contributions welcome through issues and pull requests. Please use original assets and omit private credentials. See [NOTICE](NOTICE) and [LICENSE](LICENSE).
