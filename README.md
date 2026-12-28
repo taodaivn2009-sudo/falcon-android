@@ -2,7 +2,18 @@
 
 Bản chuyển thử nghiệm phần đồ họa Vulkan của [Falcon](https://github.com/itarqos5/Falcon) sang Android ARM64. Mã nguồn mở miễn phí theo Apache 2.0. Dự án độc lập do cộng đồng phát triển.
 
-**0.7.0 · Graphics preview** renders an original mountain landscape. Use the virtual stick to fly over the islands and swipe to look around, switch between daylight and night, pause the animation or select a 30/60 FPS cap. The counter measures the preview render loop. No accounts, network permissions or game assets. There is no survival gameplay, game launcher or multiplayer in this build.
+**0.8.0 · Flight challenge** renders an original mountain landscape. Use the virtual stick to fly over the islands and swipe to look around, switch between daylight and night, pause the animation or select a 30/60 FPS cap. The counter measures the preview render loop. No accounts, network permissions or game assets. There is no survival gameplay, game launcher or multiplayer in this build.
+
+## Bắt đầu với 0.8.0
+
+- **Đua 8 vòng** mở đường bay tính giờ trên quần đảo. Bay thẳng để qua vòng đầu, sau đó dùng chỉ dẫn trái, phải và độ cao. Có thể bay ngược qua vòng đã lỡ. Tạm dừng để ngừng đồng hồ. Kỷ lục lưu trên thiết bị.
+- **Bay tự do** cho phép lưu và khôi phục vị trí. Trong cuộc đua, ứng dụng ẩn mục này để tránh dịch chuyển tức thời.
+- Dùng cần ảo hoặc bàn phím vật lý W/A/S/D, Space, Shift trái và Ctrl trái. Vuốt để nhìn quanh. Có thể nhập một phần bố cục Zalith Launcher 2 như hướng dẫn bên dưới.
+- **JAR** đọc thông tin phiên bản, giao thức và dữ liệu thế giới từ version.json trong tệp do bạn chọn. Ứng dụng tạo bản sao tạm trong thư mục riêng rồi xóa sau khi đọc. Giới hạn tệp 128 MiB và metadata 64 KiB. Dữ liệu do tệp tự khai báo. Ứng dụng không thực thi mã JAR.
+
+## Lộ trình cộng đồng
+
+Mục tiêu 0.9 là kiểm chứng khả năng chơi Java 26.4. Cần có bằng chứng chạy phiên chơi trên thiết bị, điều khiển, hiển thị và thoát an toàn trước khi xác nhận hỗ trợ. 0.8 chưa tích hợp phiên chơi đó. 1.0 là mốc dự kiến phát hành chính thức sau khi kiểm tra độ ổn định.
 
 ## Requirements
 
@@ -25,7 +36,7 @@ CI only produces unsigned APKs. Keep your signing keys outside the repository.
 
 - [Upstream revision](https://github.com/itarqos5/Falcon/tree/7df41e7cf7db014c9df53ad88a99277b74470c1e/src/vulkan) provides the device selection, Vulkan resources, synchronization and swapchain in `native/falcon`. The Android adapter replaces GLFW with libvulkan and ANativeWindow.
 - The Java Activity owns the SurfaceView. A worker thread calls the C++ renderer via JNI. The shader sources live in `shaders/`.
-- The standalone Android executable `build/smoke` needs libfalcon.so from the APK on its library path. Run it in a writable directory. It presents 48 frames to two AImageReader surfaces, checks day/night RGB sums and saves four PPM files. It does not exercise the Activity.
+- The standalone Android executable `build/smoke` needs libfalcon.so from the APK on its library path. Run it in a writable directory. It presents 48 frames to two AImageReader surfaces, checks day/night RGB sums, compares frames with and without the first ring and saves five PPM files. It does not exercise the Activity.
 - For device QA, check first launch, swipe, toggles, the back button, rotation, background and resume. Report your device, Android version, GPU, Vulkan version and the steps to reproduce.
 
 Contributions welcome through issues and pull requests. Please use original assets and omit private credentials. See [NOTICE](NOTICE) and [LICENSE](LICENSE).
@@ -84,8 +95,10 @@ Run `build/orientation` alongside the ARM64 smoke test. It injects four simulate
 
 ## Vị trí bay (0.7.0)
 
-Chọn **Bay qua quần đảo → Vị trí**. Ứng dụng lưu một điểm gồm tọa độ, độ cao và hướng nhìn vào thư mục riêng bằng OptionsFile của Falcon. Lưu lần nữa sẽ ghi đè điểm cũ. Về điểm xuất phát vẫn giữ điểm đã lưu. Xóa dữ liệu ứng dụng sẽ xóa điểm này.
+Chọn **Bay tự do → Vị trí**. Ứng dụng lưu một điểm gồm tọa độ, độ cao và hướng nhìn vào thư mục riêng bằng OptionsFile của Falcon. Lưu lần nữa sẽ ghi đè điểm cũ. Về điểm xuất phát vẫn giữ điểm đã lưu. Xóa dữ liệu ứng dụng sẽ xóa điểm này.
 
 **Giới thiệu → Kiểm tra ARM64** hiển thị thêm RAM thường trú (RSS) của tiến trình khi đọc được.
 
 [Xem phạm vi kiểm thử và kết quả bản 0.7.0](docs/arm64-0.7.0.md)
+
+[Kiểm thử ARM64 và mô phỏng đường đua 0.8](docs/arm64-0.8.0.md)

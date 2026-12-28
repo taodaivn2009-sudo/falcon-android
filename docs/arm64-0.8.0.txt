@@ -1,0 +1,57 @@
+6ce2c9424d45a4485d60247e08a81f9225e1391736d00e0d1ca8b9bd562b3086  ../Falcon-Android-0.8.0-arm64.apk
+PASS 8 gates, misses, reverse crossing, interpolation, finish and timing
+PASS JAR member, missing, oversized, malformed and cleanup
+PASS scripted route at 30 Hz, 704 steps, 8 rings
+PASS scripted route at 60 Hz, 1407 steps, 8 rings
+Flight save, restore, overwrite and invalid data OK
+Falcon component checks: 0x1f (expected 0x1f)
+Mali-G68  /  Vulkan 1.3.219 / 640x360
+frame 0 RGB sum 59034784
+PASS: ring visible in GPU readback
+frame 12 RGB sum 41100074
+Mali-G68  /  Vulkan 1.3.219 / 1280x720
+frame 0 RGB sum 426492866
+PASS: ring visible in GPU readback
+frame 12 RGB sum 233455519
+PASS: 48 frames, two surfaces, teardown + restart
+hint=1 preTransform=1 extent=1280x590
+hint=2 preTransform=1 extent=1280x590
+hint=8 preTransform=1 extent=1280x590
+hint=4 preTransform=1 extent=1280x590
+PASS: four simulated transforms, menu and flight match upright reference
+aurora
+Flight save, restore, overwrite and invalid data OK
+Falcon component checks: 0x1f (expected 0x1f)
+Mali-G68  /  Vulkan 1.3.219 / 640x360
+frame 0 RGB sum 68759939
+PASS: ring visible in GPU readback
+frame 12 RGB sum 41100074
+Mali-G68  /  Vulkan 1.3.219 / 1280x720
+frame 0 RGB sum 439726787
+PASS: ring visible in GPU readback
+frame 12 RGB sum 238644984
+PASS: 48 frames, two surfaces, teardown + restart
+ember
+Flight save, restore, overwrite and invalid data OK
+Falcon component checks: 0x1f (expected 0x1f)
+Mali-G68  /  Vulkan 1.3.219 / 640x360
+frame 0 RGB sum 73248183
+PASS: ring visible in GPU readback
+frame 12 RGB sum 41100074
+Mali-G68  /  Vulkan 1.3.219 / 1280x720
+frame 0 RGB sum 458799823
+PASS: ring visible in GPU readback
+frame 12 RGB sum 229900721
+PASS: 48 frames, two surfaces, teardown + restart
+snow
+Flight save, restore, overwrite and invalid data OK
+Falcon component checks: 0x1f (expected 0x1f)
+Mali-G68  /  Vulkan 1.3.219 / 640x360
+frame 0 RGB sum 77786003
+PASS: ring visible in GPU readback
+frame 12 RGB sum 41100074
+Mali-G68  /  Vulkan 1.3.219 / 1280x720
+frame 0 RGB sum 536949920
+PASS: ring visible in GPU readback
+frame 12 RGB sum 245814434
+PASS: 48 frames, two surfaces, teardown + restart
