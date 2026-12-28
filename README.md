@@ -2,7 +2,26 @@
 
 Bản chuyển thử nghiệm phần đồ họa Vulkan của [Falcon](https://github.com/itarqos5/Falcon) sang Android ARM64. Mã nguồn mở miễn phí theo Apache 2.0. Dự án độc lập do cộng đồng phát triển.
 
-**0.8.6 · Offline resource and world inspection** renders an original mountain landscape. Use the virtual stick to fly over the islands and swipe to look around, switch between daylight and night, pause the animation or select a 30/60 FPS cap. The counter measures the preview render loop. No accounts, network permissions or game assets. There is no survival gameplay, game launcher or multiplayer in this build.
+**0.8.7 · Offline terrain viewer** renders an original mountain landscape. Use the virtual stick to fly over the islands and swipe to look around, switch between daylight and night, pause the animation or select a 30/60 FPS cap. The counter measures the preview render loop. No accounts, network permissions or game assets. There is no survival gameplay, game launcher or multiplayer in this build.
+
+## Bản đồ độ cao 0.8.7
+
+Chọn **Dữ liệu → Kiểm tra… → Bản đồ độ cao · .mca** và mở một tệp `r.x.z.mca` trong thư mục `region` của bản lưu Java. Không chọn tệp cùng tên trong `entities` hay `poi`. Tệp nguồn chỉ được mở để đọc. Ứng dụng dùng bản sao trong bộ nhớ đệm và xóa sau khi đọc xong. Chức năng này độc lập với bộ nhập JAR.
+
+Kéo để di chuyển, dùng hai ngón để phóng to và chạm để xem X, Z, Y. Nút **Toàn vùng** đưa bản đồ về tỉ lệ ban đầu. Màu chuyển từ xanh đậm ở vùng thấp sang kem ở vùng cao theo phạm vi từng tệp. Màu không xác định loại khối. Vùng thiếu dữ liệu có màu nền phẳng. Y là độ cao bề mặt đã lưu, có thể bao gồm tán cây hoặc công trình.
+
+Bộ đọc hỗ trợ tệp tối đa 64 MiB, chunk nội tuyến dạng thô, zlib hoặc GZIP tối đa 4 MiB sau giải nén. Cần các trường xPos, yPos, zPos và Heightmaps.WORLD_SURFACE gồm 37 số 64 bit, mỗi số chứa tối đa 7 giá trị 9 bit. Các mục LZ4, tệp ngoài .mcc và cấu trúc khác bị bỏ qua. Bộ đếm bỏ qua chỉ tính mục có thông tin vị trí. Không dựng lại thế giới từ seed.
+
+[Kiểm thử 0.8.7](docs/arm64-0.8.7.txt) · [Bản dựng Android](https://github.com/taodaivn2009-sudo/falcon-android/actions/runs/52261809861) · [Tài liệu định dạng vùng](https://minecraft.wiki/w/Region_file_format)
+
+Để tạo vùng mẫu tổng hợp, chạy từ thư mục dự án trên Linux sau khi cài các phụ thuộc của bộ thử JNI.
+
+```sh
+bash tests/import.sh
+java -ea -cp build/install85:build/import-json.jar org.community.falcon.RegionTest generate
+```
+
+Kết quả nằm tại `build/Falcon-Demo.mca` và `build/map.argb` (512 × 512). Dùng tệp mẫu trực tiếp trong trình xem. Không đưa tệp mẫu vào bản lưu.
 
 ## Kiểm tra dữ liệu 0.8.6
 

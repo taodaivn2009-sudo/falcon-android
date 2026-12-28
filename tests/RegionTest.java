@@ -75,7 +75,17 @@ public class RegionTest {
         for(byte[] bad:new byte[][]{new byte[8192],new byte[8200],new byte[10]}){
             try{read(bad,tmp);throw new AssertionError();}catch(IOException expected){}
         }
+        InputStream endless=new InputStream(){
+            @Override public int read(){return 0;}
+            @Override public int read(byte[] b,int off,int len){return len;}
+        };
+        try{Region.read(endless,tmp);throw new AssertionError();}
+        catch(IOException error){assert error.getMessage().contains("64 MiB");}
+        Thread.currentThread().interrupt();
+        try{Region.read(endless,tmp);throw new AssertionError();}
+        catch(InterruptedIOException expected){Thread.interrupted();}
         assert tmp.delete();
+        System.out.println("PASS 64 MiB cap, cancellation, temporary file cleanup");
         System.out.println("PASS missing, unsupported, invalid length, invalid offset, truncated files and cache cleanup");
     }
 }
