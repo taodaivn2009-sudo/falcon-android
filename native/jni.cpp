@@ -1,0 +1,31 @@
+#include "scene.hpp"
+#include <android/native_window_jni.h>
+namespace {
+ANativeWindow *window = nullptr;
+}
+extern "C" JNIEXPORT void JNICALL Java_org_community_falcon_Main_stop(JNIEnv *,
+                                                                      jclass) {
+  sky::close();
+  if (window)
+    ANativeWindow_release(window);
+  window = nullptr;
+}
+extern "C" JNIEXPORT jstring JNICALL
+Java_org_community_falcon_Main_start(JNIEnv *env, jclass, jobject surface) {
+  try {
+    window = ANativeWindow_fromSurface(env, surface);
+    auto info = sky::open(window);
+    return env->NewStringUTF(info.c_str());
+  } catch (const std::exception &e) {
+    env->ThrowNew(env->FindClass("java/lang/IllegalStateException"), e.what());
+    return nullptr;
+  }
+}
+extern "C" JNIEXPORT void JNICALL Java_org_community_falcon_Main_frame(
+    JNIEnv *env, jclass, jfloat time, jfloat pan, jfloat night) {
+  try {
+    sky::render(time, pan, night);
+  } catch (const std::exception &e) {
+    env->ThrowNew(env->FindClass("java/lang/IllegalStateException"), e.what());
+  }
+}

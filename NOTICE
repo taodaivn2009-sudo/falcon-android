@@ -1,0 +1,6 @@
+Falcon Android • Community port
+Includes the Vulkan device, loader and swapchain code from itarqos5/Falcon,
+licensed under Apache-2.0. Original revision 7df41e7cf7db014c9df53ad88a99277b74470c1e
+https://github.com/itarqos5/Falcon/tree/7df41e7cf7db014c9df53ad88a99277b74470c1e/src/vulkan
+The port uses Android's Vulkan loader and native window API in place of GLFW.
+Independent project. No affiliation with the upstream project, Mojang or Microsoft.
