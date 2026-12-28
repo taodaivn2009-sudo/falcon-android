@@ -1,4 +1,5 @@
 #include "../native/scene.hpp"
+#include "../native/walk.hpp"
 #include <cstdio>
 #include <media/NdkImageReader.h>
 #include <unistd.h>
@@ -82,6 +83,14 @@ int main(int argc, char **argv) {
           assert(sky::loadTerrain(values.data()) == 522242);
         }
         sky::render(0, i == 5 ? .65f : 0, 0, 256, 21, -.365f, 2, 125);
+      } else if (i == 6 || i == 7) {
+        walk::Field demo;
+        demo.demo();
+        if (i == 6)
+          assert(sky::loadVoxels(demo.cells.data()) > 0);
+        auto p = demo.spawn();
+        sky::render(0, 0, 0, p.x, p.z, -.12f, 3, p.y + 1.6f, nullptr,
+                    i == 7 ? 1 : 0);
       } else if (i == 1 || i == 2)
         sky::render(0, 0, 0, 0, 0, 0, 1, 10, argc > 1 ? pack : nullptr, 0,
                     i == 2 ? 10 : 0, 15);
@@ -142,6 +151,26 @@ int main(int argc, char **argv) {
         baseline = sum;
         if (i == 5)
           puts("PASS 522242 triangles, GPU terrain and yaw change");
+      }
+      if (i == 6 || i == 7) {
+        uint64_t sum = 0;
+        FILE *f = i == 6 ? fopen("valley.ppm", "wb") : nullptr;
+        if (f)
+          fprintf(f, "P6\n%d %d\n255\n", w, h);
+        for (int y = 0; y < h; y++)
+          for (int x = 0; x < w; x++) {
+            auto p = pixels + y * stride + 4 * x;
+            sum += p[0] + p[1] + p[2];
+            if (f)
+              fwrite(p, 1, 3, f);
+          }
+        if (f)
+          fclose(f);
+        if (i == 7) {
+          assert(sum > baseline);
+          puts("PASS first-person voxel terrain and light");
+        }
+        baseline = sum;
       }
       if (i == 0 || i == 12) {
         FILE *fp = fopen(cycle ? (i ? "dusk.ppm" : "world.ppm")

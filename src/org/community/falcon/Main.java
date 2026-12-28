@@ -12,6 +12,9 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
     private static native String start(Surface surface);
     private static native void frame(float time, float pan, float night,float x,float z,float pitch,boolean world,float altitude,int[] materials,float gx,float gy,float gz);
     private static native void reliefFrame(int[] grid,float t,float night,float yaw,float pitch,float dt,float side,float ahead,int keys,float[] pose);
+    private static native void walkFrame(byte[] map,float t,float night,float yaw,float pitch,float dt,float side,float ahead,int keys,boolean reset);
+    private volatile byte[] walkMap;
+    private boolean resetWalk;
     private static native void stop();
     private volatile Region terrain3D;
     private final float[] camera={256,125,5};
@@ -175,7 +178,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         menu.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
             new int[]{0xf40a0e20,0x990e1127,0x000c142a}));
         root.addView(menu);
-        TextView badge=label("ANDROID    /    COMMUNITY   0.9.0-alpha.2",12,0xffffbc80);
+        TextView badge=label("ANDROID    /    COMMUNITY   0.9.0-alpha.3",12,0xffffbc80);
         badge.setLetterSpacing(.16f);
         badge.setTypeface(Typeface.DEFAULT_BOLD);
         put(menu,badge,0);
@@ -297,10 +300,18 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
     private static final java.util.concurrent.atomic.AtomicBoolean importing=new java.util.concurrent.atomic.AtomicBoolean();
     private void terrainMenu(){
         new AlertDialog.Builder(this).setTitle("Địa hình 3D · C++ / Vulkan")
-            .setMessage("Bay trên bề mặt địa hình. Độ cao được co giãn theo vùng. Chọn tệp .mca trong thư mục region hoặc dùng mẫu tích hợp. Không cần launcher.")
-            .setPositiveButton("Bay thử",(d,w)->terrain(null,true))
-            .setNeutralButton("Chọn .mca",(d,w)->pickFile(89))
-            .setNegativeButton("Đóng",null).show();
+            .setItems(new String[]{"Đi bộ · Thung lũng đèn","Đi bộ · Chọn .mca","Bay thử · Vùng mẫu","Bay · Chọn .mca"},(d,i)->{
+                if(i==0)openWalk(new byte[0]);
+                if(i==1)pickFile(93);
+                if(i==2)terrain(null,true);
+                if(i==3)pickFile(89);
+            }).setNegativeButton("Đóng",null).show();
+    }
+    private void openWalk(byte[] map){
+        pad.walking=true;
+        render.post(()->{pad.yaw=0;pad.pitch=-.12f;walkMap=map;resetWalk=true;});
+        showScene(true);
+        position.setText("Đặt lại");
     }
     private void resetCamera(Region map){
         int closest=-1,best=Integer.MAX_VALUE;
@@ -356,7 +367,8 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
                 }).setNegativeButton("Đóng",null).show())
             .setNegativeButton("Đóng",null).show();
     }
-    private void terrain(android.net.Uri uri,boolean show3D){
+    private void terrain(android.net.Uri uri,boolean show3D){terrain(uri,show3D,false);}
+    private void terrain(android.net.Uri uri,boolean show3D,boolean walking){
         if(uri!=null&&!"content".equals(uri.getScheme()))return;
         if(!importing.compareAndSet(false,true)){
             Toast.makeText(this,"Đang xử lý dữ liệu",Toast.LENGTH_SHORT).show();
@@ -370,7 +382,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
             String message="Không đọc được tệp vùng";
             try(java.io.InputStream in=uri==null?new java.util.zip.GZIPInputStream(getAssets().open("demo.mca.gz")):getContentResolver().openInputStream(uri)){
                 System.loadLibrary("falcon");
-                loaded=Region.read(in,getCacheDir());
+                loaded=Region.read(in,getCacheDir(),walking);
             }catch(Exception|LinkageError error){
                 if(error instanceof java.io.IOException)message=error.getMessage();
             }finally{importing.set(false);}
@@ -381,7 +393,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
                 if(isDestroyed()||isFinishing())return;
                 busy.dismiss();
                 if(task.isInterrupted())return;
-                if(map!=null){if(show3D)openRelief(map);else TerrainMap.open(this,map);}
+                if(map!=null){if(walking)openWalk(map.volume);else if(show3D)openRelief(map);else TerrainMap.open(this,map);}
                 else Toast.makeText(this,error,Toast.LENGTH_LONG).show();
             });
         },"Falcon region");
@@ -498,8 +510,8 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
             }).start();
             return;
         }
-        if((request==88||request==89)&&result==RESULT_OK&&data!=null&&data.getData()!=null){
-            terrain(data.getData(),request==89);
+        if((request==88||request==89||request==93)&&result==RESULT_OK&&data!=null&&data.getData()!=null){
+            terrain(data.getData(),request!=88,request==93);
             return;
         }
         if(request==87&&result==RESULT_OK&&data!=null&&data.getData()!=null){
@@ -558,6 +570,11 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         }).start();
     }
     private void flightMenu(){
+        if(pad.walking){
+            Loop current=loop;
+            render.post(()->{pad.yaw=0;pad.pitch=-.12f;resetWalk=true;if(current!=null)current.drewPause=false;});
+            return;
+        }
         Region map=terrain3D;
         if(map!=null){
             Loop activeLoop=loop;
@@ -595,7 +612,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
                 .setMessage(error.getMessage()).setPositiveButton("Đóng",null).show();
             return;
         }
-        StringBuilder report=new StringBuilder("Falcon Android 0.9.0-alpha.2 · arm64-v8a\n");
+        StringBuilder report=new StringBuilder("Falcon Android 0.9.0-alpha.3 · arm64-v8a\n");
         report.append(Build.MODEL).append(" · Android ").append(Build.VERSION.RELEASE).append("\n");
         long rss=residentBytes();
         if(rss>0)report.append("RAM thường trú (RSS) · ").append(rss/1048576).append(" MiB\n");
@@ -615,7 +632,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
             .setPositiveButton("Đóng",null).show();
     }
     private void about() {
-        new AlertDialog.Builder(this).setTitle("Falcon Android   /   0.9.0-alpha.2")
+        new AlertDialog.Builder(this).setTitle("Falcon Android   /   0.9.0-alpha.3")
             .setMessage("Bản thử đồ họa Vulkan cho Android ARM64. Dùng cần ảo để bay và vuốt màn hình để nhìn quanh. Nút FPS đổi giới hạn tốc độ khung hình.\n\nChưa hỗ trợ mở thế giới hoặc kết nối máy chủ.\n\nMã nguồn Apache 2.0 · Dựa trên itarqos5/Falcon.\n"+gpu)
             .setPositiveButton("Đóng",null)
             .setNegativeButton("Kiểm tra ARM64",(d,w)->runChecks())
@@ -679,11 +696,12 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
     private void showScene(boolean show) {
         physical=0;
         if(!show){
+            pad.walking=false;
             position.setText("Vị trí");
             course=null;
             render.post(()->{
-                if(terrain3D!=null){pad.yaw=yaw;pad.pitch=pitch;}
-                terrain3D=null;course=null;
+                if(walkMap!=null||terrain3D!=null){pad.yaw=yaw;pad.pitch=pitch;}
+                walkMap=null;terrain3D=null;course=null;
             });
         }
         position.setVisibility(View.VISIBLE);
@@ -699,7 +717,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         previewBar.setVisibility(preview?View.VISIBLE:View.GONE);
         controls.setVisibility(show&&!preview&&!pad.editing?View.VISIBLE:View.GONE);
         fps.setVisibility(show&&!preview&&!pad.editing?View.VISIBLE:View.GONE);
-        if(show) Toast.makeText(this,preview?"Xem thử · Vuốt để nhìn quanh":pad.editing?"Kéo nút để di chuyển · Chạm để chọn":"Giữ Lên hoặc Xuống để đổi độ cao",Toast.LENGTH_SHORT).show();
+        if(show) Toast.makeText(this,preview?"Xem thử · Vuốt để nhìn quanh":pad.editing?"Kéo nút để di chuyển · Chạm để chọn":pad.walking?"Vuốt để nhìn · Nhảy để vượt bậc · Đèn để chiếu sáng":"Giữ Lên hoặc Xuống để đổi độ cao",Toast.LENGTH_SHORT).show();
         else {mode.setEnabled(true);paused=false;toggle.setText("Tạm dừng");}
     }
     @Override public void onBackPressed(){
@@ -716,6 +734,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         float lighting=night;
         boolean drewPause;
         Region uploaded;
+        byte[] loadedWalk;
         Loop(Surface s,int id){this.id=id;target=s;}
         @Override public void run(){
             long now=SystemClock.elapsedRealtimeNanos();
@@ -745,9 +764,11 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
                 boolean world=exploring;
 
                 Course run=course;
+                byte[] walking=world?walkMap:null;
+                if(walking==null)loadedWalk=null;
                 Region terrain=world?terrain3D:null;
                 if(terrain==null)uploaded=null;
-                if(terrain==null&&world&&!(run!=null&&run.done())){
+                if(walking==null&&terrain==null&&world&&!(run!=null&&run.done())){
                     float ox=x,oy=altitude,oz=z;
                     float blend=smooth?1-(float)Math.exp(-dt*22):1;
                     yaw+=(pad.yaw-yaw)*blend;
@@ -773,7 +794,13 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
                 last=now;
                 lighting+=(night-lighting)*.14f;
                 float[] gate=world&&run!=null&&!run.done()?run.target():null;
-                if(terrain!=null){
+                if(walking!=null){
+                    int keys=pad.held|physical;
+                    float side=pad.strafe+(keys>>7&1)-(keys>>5&1);
+                    float ahead=pad.forward+(keys>>4&1)-(keys>>6&1);
+                    walkFrame(loadedWalk==walking?null:walking,time,lighting,pad.yaw,pad.pitch,dt,side,ahead,keys,resetWalk);
+                    resetWalk=false;loadedWalk=walking;
+                }else if(terrain!=null){
                     int buttons=pad.held|physical;
                     float strafe=pad.strafe+(buttons>>7&1)-(buttons>>5&1);
                     float forward=pad.forward+(buttons>>4&1)-(buttons>>6&1);

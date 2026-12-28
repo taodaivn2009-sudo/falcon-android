@@ -79,3 +79,43 @@ extern "C" JNIEXPORT void JNICALL Java_org_community_falcon_Main_reliefFrame(
     env->ThrowNew(env->FindClass("java/lang/IllegalStateException"), e.what());
   }
 }
+
+#include "walk.hpp"
+extern "C" JNIEXPORT void JNICALL Java_org_community_falcon_Main_walkFrame(
+    JNIEnv *env, jclass, jbyteArray map, jfloat time, jfloat night, jfloat yaw,
+    jfloat pitch, jfloat dt, jfloat side, jfloat forward, jint keys,
+    jboolean reset) {
+  static walk::Field world;
+  static walk::Player player;
+  static bool lamp = false, held = false;
+  try {
+    if (map) {
+      auto n = env->GetArrayLength(map);
+      if (n == 0)
+        world.demo();
+      else {
+        if (n != walk::total)
+          throw std::runtime_error("Invalid volume");
+        env->GetByteArrayRegion(map, 0, n,
+                                reinterpret_cast<jbyte *>(world.cells.data()));
+        if (env->ExceptionCheck())
+          return;
+      }
+      sky::loadVoxels(world.cells.data());
+      reset = true;
+    }
+    if (reset) {
+      player = world.spawn();
+      lamp = false;
+      held = false;
+    }
+    if ((keys & 4) && !held)
+      lamp = !lamp;
+    held = (keys & 4) != 0;
+    world.step(player, dt, yaw, side, forward, keys & ~4);
+    sky::render(time, yaw, night, player.x, player.z, pitch, 3, player.y + 1.6f,
+                nullptr, lamp ? 1 : 0);
+  } catch (const std::exception &e) {
+    env->ThrowNew(env->FindClass("java/lang/IllegalStateException"), e.what());
+  }
+}

@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="org.community.falcon" android:versionName="0.9.0-alpha.2" android:versionCode="15">
+    package="org.community.falcon" android:versionName="0.9.0-alpha.3" android:versionCode="16">
     <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="35"/>
     <uses-feature android:name="android.hardware.vulkan.version" android:version="0x00403000" android:required="true"/>
     <application android:label="Falcon Android" android:icon="@drawable/falcon"

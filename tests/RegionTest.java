@@ -51,6 +51,42 @@ public class RegionTest {
     static Region read(byte[] b,File tmp)throws Exception{
         return Region.read(new ByteArrayInputStream(b),tmp);
     }
+    static void checkVolume(byte[] bytes,File tmp)throws Exception{
+        // Chunk 16,16 has its own gzip payload in this synthetic region.
+        int slot=16*32+16,pos=(slot+2)*4096;
+        java.nio.ByteBuffer header=java.nio.ByteBuffer.wrap(bytes);
+        int length=header.getInt(pos)-1;
+        ByteArrayOutputStream payload=new ByteArrayOutputStream();
+        try(InputStream in=new GZIPInputStream(new ByteArrayInputStream(bytes,pos+5,length))){
+            int n;while((n=in.read())!=-1)payload.write(n);
+        }
+        byte[] old=payload.toByteArray();
+        payload.reset();
+        payload.write(old,0,old.length-1);
+        DataOutputStream d=new DataOutputStream(payload);
+        d.writeByte(9);d.writeUTF("sections");d.writeByte(10);d.writeInt(1);
+        d.writeByte(1);d.writeUTF("Y");d.writeByte(4);
+        d.writeByte(10);d.writeUTF("block_states");
+        d.writeByte(9);d.writeUTF("palette");d.writeByte(10);d.writeInt(2);
+        for(String name:new String[]{"minecraft:air","test:basalt"}){
+            d.writeByte(8);d.writeUTF("Name");d.writeUTF(name);d.writeByte(0);
+        }
+        d.writeByte(12);d.writeUTF("data");d.writeInt(256);
+        for(int i=0;i<256;i++)d.writeLong(i<16?0x1111111111111111L:i==33?0x10L:0L);
+        d.writeByte(0);d.writeByte(0);d.writeByte(0);
+        byte[] raw=payload.toByteArray();
+        header.putInt(pos,raw.length+1);bytes[pos+4]=3;
+        System.arraycopy(raw,0,bytes,pos+5,raw.length);
+        Region r=Region.read(new ByteArrayInputStream(bytes),tmp,true);
+        int y=64-(elevation(256,256)-23);
+        int base=(y*48+16)*48+16;
+        assert r.volume[base]==1&&r.volume[base+48*48]==0;
+        assert r.volume[base+2*48*48+49]==1;
+        int count=0;
+        for(byte cell:r.volume)count+=cell;
+        assert count==257;
+        System.out.println("PASS 3D chunk section: 257 occupied cells, air gap and isolated voxel");
+    }
     public static void main(String[] args)throws Exception{
         Class.forName("org.community.falcon.Main");
         File tmp=Files.createTempDirectory(Paths.get("build"),"map").toFile();
@@ -68,6 +104,7 @@ public class RegionTest {
                 for(int color:map.colors())out.writeInt(color);
             }
         }
+        checkVolume(bytes.clone(),tmp);
         Arrays.fill(bytes,0,4,(byte)0);
         bytes[3*4096+4]=4;
         bytes[4*4096]=127;

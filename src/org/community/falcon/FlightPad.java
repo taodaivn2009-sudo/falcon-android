@@ -21,7 +21,7 @@ final class FlightPad extends View {
     volatile int held;
     private Bindings layout;
     int selected;
-    boolean editing;
+    boolean editing,walking;
 
     FlightPad(Context c,SharedPreferences p){
         super(c);
@@ -108,8 +108,8 @@ final class FlightPad extends View {
             brush.setColor(active?0xff161b31:0xfffff2dd);
             if(k==0)c.drawCircle(x+strafe*r*.65f,y-forward*r*.65f,r*.33f,brush);
             else{
-                brush.setTextSize(r*(k==2||k==3?.52f:.74f));
-                c.drawText(Bindings.LABEL[k],x,y-(brush.ascent()+brush.descent())*.5f,brush);
+                brush.setTextSize(r*(walking&&k<=2?.48f:k==2||k==3?.52f:.74f));
+                c.drawText(walking&&k==1?"Nhảy":walking&&k==2?"Đèn":Bindings.LABEL[k],x,y-(brush.ascent()+brush.descent())*.5f,brush);
             }
         }
     }

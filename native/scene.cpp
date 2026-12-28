@@ -174,6 +174,65 @@ uint32_t loadTerrain(const int32_t *heights) {
     throw std::runtime_error("No adjacent terrain samples");
   return indexCount / 3;
 }
+uint32_t loadVoxels(const uint8_t *field) {
+  constexpr int N = 48;
+  auto occupied = [&](int x, int y, int z) {
+    return x >= 0 && x < N && y >= 0 && y < N && z >= 0 && z < N &&
+           field[(y * N + z) * N + x] != 0;
+  };
+  uint32_t faces = 0;
+  for (int pass = 0; pass < 2; pass++) {
+    if (pass) {
+      if (!faces)
+        throw std::runtime_error("Empty volume");
+      check(api::vkDeviceWaitIdle(core().device), "voxel wait");
+      destroyBuffer(vertices);
+      destroyBuffer(indices);
+      indexCount = 0;
+      if (!createBuffer(faces * 4 * sizeof(Vertex),
+                        VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, true, vertices) ||
+          !createBuffer(faces * 6 * sizeof(uint32_t),
+                        VK_BUFFER_USAGE_INDEX_BUFFER_BIT, true, indices))
+        throw std::runtime_error("Voxel memory");
+    }
+    auto *v = static_cast<Vertex *>(vertices.memory.mapped);
+    auto *ids = static_cast<uint32_t *>(indices.memory.mapped);
+    uint32_t offset = 0;
+    for (int y = 0; y < N; y++)
+      for (int z = 0; z < N; z++)
+        for (int x = 0; x < N; x++) {
+          if (!occupied(x, y, z))
+            continue;
+          for (int axis = 0; axis < 3; axis++)
+            for (int sign : {-1, 1}) {
+              int a[3] = {x, y, z};
+              a[axis] += sign;
+              if (occupied(a[0], a[1], a[2]))
+                continue;
+              if (!pass) {
+                faces++;
+                continue;
+              }
+              float tone = field[(y * N + z) * N + x] == 2
+                               ? 1.3f
+                               : std::clamp(.34f + y * .013f +
+                                                ((x * 7 + z * 17) % 11) * .006f,
+                                            .35f, .94f);
+              for (int i = 0; i < 4; i++) {
+                float p[3] = {float(x), float(y), float(z)};
+                p[axis] += sign > 0;
+                p[(axis + 1) % 3] += i & 1;
+                p[(axis + 2) % 3] += i >> 1;
+                v[offset + i] = {p[0], p[1], p[2], tone};
+              }
+              for (int j : {0, 1, 2, 2, 1, 3})
+                ids[indexCount++] = offset + j;
+              offset += 4;
+            }
+        }
+  }
+  return indexCount / 3;
+}
 void render(float time, float pan, float night, float x, float z, float pitch,
             float world, float altitude, const std::int32_t *pack, float gx,
             float gy, float gz) {

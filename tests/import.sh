@@ -14,3 +14,5 @@ java -ea -cp "build/install85:$jar" org.community.falcon.InstallTest native
 java -ea -cp "build/install85:$jar" org.community.falcon.WorldSampleTest
 java -ea -cp "build/install85:$jar" org.community.falcon.RegionTest
 java -ea -cp "build/install85:$jar" org.community.falcon.ProfileTest
+"${CXX:-c++}" -std=c++20 tests/walk.cpp -o build/walktest
+build/walktest
