@@ -171,7 +171,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         menu.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
             new int[]{0xf40a0e20,0x990e1127,0x000c142a}));
         root.addView(menu);
-        TextView badge=label("ANDROID    /    COMMUNITY   0.8.7",12,0xffffbc80);
+        TextView badge=label("ANDROID    /    COMMUNITY   0.8.7.1",12,0xffffbc80);
         badge.setLetterSpacing(.16f);
         badge.setTypeface(Typeface.DEFAULT_BOLD);
         put(menu,badge,0);
@@ -303,13 +303,13 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
                 .setNegativeButton("Đóng",null).show())
             .setNeutralButton("Kiểm tra…",(d,w)->new AlertDialog.Builder(this)
                 .setTitle("Kiểm tra dữ liệu")
-                .setItems(new String[]{"Quét bộ đang cài","Đọc thế giới · level.dat","Xem phiên bản JAR","Bản đồ độ cao · .mca"},(a,i)->{
-                    if(i==0)inspect(null);else pickFile(i==1?87:i==3?88:28);
+                .setItems(new String[]{"Quét bộ đang cài","Đọc thế giới · level.dat","Xem phiên bản JAR","Bản đồ độ cao · .mca","Mở bản đồ mẫu"},(a,i)->{
+                    if(i==0)inspect(null);else if(i==4)terrain(null);else pickFile(i==1?87:i==3?88:28);
                 }).setNegativeButton("Đóng",null).show())
             .setNegativeButton("Đóng",null).show();
     }
     private void terrain(android.net.Uri uri){
-        if(!"content".equals(uri.getScheme()))return;
+        if(uri!=null&&!"content".equals(uri.getScheme()))return;
         if(!importing.compareAndSet(false,true)){
             Toast.makeText(this,"Đang xử lý dữ liệu",Toast.LENGTH_SHORT).show();
             return;
@@ -320,7 +320,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         Thread worker=new Thread(()->{
             Region loaded=null;
             String message="Không đọc được tệp vùng";
-            try(java.io.InputStream in=getContentResolver().openInputStream(uri)){
+            try(java.io.InputStream in=uri==null?new java.util.zip.GZIPInputStream(getAssets().open("demo.mca.gz")):getContentResolver().openInputStream(uri)){
                 System.loadLibrary("falcon");
                 loaded=Region.read(in,getCacheDir());
             }catch(Exception|LinkageError error){
@@ -524,7 +524,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
                 .setMessage(error.getMessage()).setPositiveButton("Đóng",null).show();
             return;
         }
-        StringBuilder report=new StringBuilder("Falcon Android 0.8.7 · arm64-v8a\n");
+        StringBuilder report=new StringBuilder("Falcon Android 0.8.7.1 · arm64-v8a\n");
         report.append(Build.MODEL).append(" · Android ").append(Build.VERSION.RELEASE).append("\n");
         long rss=residentBytes();
         if(rss>0)report.append("RAM thường trú (RSS) · ").append(rss/1048576).append(" MiB\n");
@@ -544,7 +544,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
             .setPositiveButton("Đóng",null).show();
     }
     private void about() {
-        new AlertDialog.Builder(this).setTitle("Falcon Android   /   0.8.7")
+        new AlertDialog.Builder(this).setTitle("Falcon Android   /   0.8.7.1")
             .setMessage("Bản thử đồ họa Vulkan cho Android ARM64. Dùng cần ảo để bay và vuốt màn hình để nhìn quanh. Nút FPS đổi giới hạn tốc độ khung hình.\n\nChưa hỗ trợ mở thế giới hoặc kết nối máy chủ.\n\nMã nguồn Apache 2.0 · Dựa trên itarqos5/Falcon.\n"+gpu)
             .setPositiveButton("Đóng",null)
             .setNegativeButton("Kiểm tra ARM64",(d,w)->runChecks())

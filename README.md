@@ -2,7 +2,11 @@
 
 Bản chuyển thử nghiệm phần đồ họa Vulkan của [Falcon](https://github.com/itarqos5/Falcon) sang Android ARM64. Mã nguồn mở miễn phí theo Apache 2.0. Dự án độc lập do cộng đồng phát triển.
 
-**0.8.7 · Offline terrain viewer** renders an original mountain landscape. Use the virtual stick to fly over the islands and swipe to look around, switch between daylight and night, pause the animation or select a 30/60 FPS cap. The counter measures the preview render loop. No accounts, network permissions or game assets. There is no survival gameplay, game launcher or multiplayer in this build.
+**0.8.7.1 · Offline terrain viewer** renders an original mountain landscape. Use the virtual stick to fly over the islands and swipe to look around, switch between daylight and night, pause the animation or select a 30/60 FPS cap. The counter measures the preview render loop. No accounts, network permissions or game assets. There is no survival gameplay, game launcher or multiplayer in this build.
+
+## Cài đặt và mở bản đồ mẫu 0.8.7.1
+
+Mở tệp .apk đã ký bằng trình quản lý tệp Android. Sau khi cài, chọn **Dữ liệu → Kiểm tra… → Mở bản đồ mẫu**. APK đã chứa vùng mẫu tự tạo. Tệp .mca là dữ liệu để mở bên trong Falcon. Tệp ZIP mã nguồn dành cho người muốn tự biên dịch.
 
 ## Bản đồ độ cao 0.8.7
 

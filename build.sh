@@ -12,6 +12,8 @@ java -ea -cp build/unit org.community.falcon.CourseTest
 java -ea -cp build/unit org.community.falcon.JarInfoTest
 cp LICENSE NOTICE build/assets/
 cp packs/*.json build/assets/
+javac --release 8 -d build/unit src/org/community/falcon/Region.java tests/RegionTest.java tests/DemoAsset.java
+java -cp build/unit org.community.falcon.DemoAsset build/assets/demo.mca.gz
 glslangValidator -V shaders/sky.vert --vn vertex -o build/vertex.h
 glslangValidator -V shaders/sky.frag --vn fragment -o build/fragment.h
 "$cc" -std=c++20 -O2 -fPIC -shared -static-libstdc++ -Ibuild -Inative/upstream \
