@@ -1,4 +1,6 @@
+#include "falcon/assets/nbt.hpp"
 #include "falcon/assets/resource_location.hpp"
+#include "falcon/assets/zip_archive.hpp"
 #include "falcon/util/math.hpp"
 #include "falcon/util/options_file.hpp"
 #include "falcon/util/text_util.hpp"
@@ -55,6 +57,34 @@ extern "C" int falcon_component_checks() noexcept {
         v.inputs.empty() && f.samplers.empty() &&
         !vulkan::reflectSpirv(vertex, 2, v, error))
       result |= 16;
+  } catch (...) {
+  }
+  try {
+    auto root = NbtTag::compound();
+    root.put("id", NbtTag::ofString("Đảo"));
+    auto raw = serializeNbt(root);
+    auto gzip = gzipStored(raw);
+    auto parsed = parseNbt(gzip);
+    gzip[gzip.size() - 8] ^= 1;
+    if (parsed && parsed->getString("id") == "Đảo" && !parseNbt(gzip))
+      result |= 32;
+  } catch (...) {
+  }
+  try {
+    // Single deflated version.json fixture.
+    auto zip = ZipArchive::fromBytes(
+        {80,  75,  3,   4,   20,  0,   0,   0,   8,   0,   0,   0,   33,  92,
+         67,  92,  136, 116, 15,  0,   0,   0,   13,  0,   0,   0,   12,  0,
+         0,   0,   118, 101, 114, 115, 105, 111, 110, 46,  106, 115, 111, 110,
+         171, 86,  202, 76,  81,  178, 82,  74,  73,  205, 205, 87,  170, 5,
+         0,   80,  75,  1,   2,   20,  3,   20,  0,   0,   0,   8,   0,   0,
+         0,   33,  92,  67,  92,  136, 116, 15,  0,   0,   0,   13,  0,   0,
+         0,   12,  0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   128,
+         1,   0,   0,   0,   0,   118, 101, 114, 115, 105, 111, 110, 46,  106,
+         115, 111, 110, 80,  75,  5,   6,   0,   0,   0,   0,   1,   0,   1,
+         0,   58,  0,   0,   0,   57,  0,   0,   0,   0,   0});
+    if (zip && zip->readText("version.json") == R"({"id":"demo"})")
+      result |= 64;
   } catch (...) {
   }
   return result;

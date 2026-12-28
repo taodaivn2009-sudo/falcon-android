@@ -53,8 +53,8 @@ int main(int argc, char **argv) {
   setbuf(stdout, nullptr);
   testFlight();
   const int checks = falcon_component_checks();
-  printf("Falcon component checks: 0x%x (expected 0x1f)\n", checks);
-  if (checks != 31)
+  printf("Falcon component checks: 0x%x (expected 0x7f)\n", checks);
+  if (checks != 127)
     return 7;
   for (int cycle = 0; cycle < 2; ++cycle) {
     int w = cycle ? 1280 : 640, h = cycle ? 720 : 360;

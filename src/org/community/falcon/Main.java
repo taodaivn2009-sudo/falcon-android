@@ -171,7 +171,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         menu.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
             new int[]{0xf40a0e20,0x990e1127,0x000c142a}));
         root.addView(menu);
-        TextView badge=label("ANDROID    /    COMMUNITY   0.8.0",12,0xffffbc80);
+        TextView badge=label("ANDROID    /    COMMUNITY   0.8.5",12,0xffffbc80);
         badge.setLetterSpacing(.16f);
         badge.setTypeface(Typeface.DEFAULT_BOLD);
         put(menu,badge,0);
@@ -205,7 +205,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         put(row,rate,0);
         put(row,button("Điều khiển",false,v->layoutDialog()),10);
         put(row,button("Cài đặt",false,v->settings()),10);
-        put(row,button("JAR",false,v->pickFile(28)),10);
+        put(row,button("Dữ liệu",false,v->dataMenu()),10);
         aboutButton=button("Giới thiệu",false,v->about());
         anchor(root,aboutButton,Gravity.BOTTOM|Gravity.RIGHT,32,14);
         put(menu,row,10);
@@ -284,6 +284,55 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
                 showScene(true);
             }).show();
     }
+    private static native byte[] nativeMetadata(String file);
+    private static final java.util.concurrent.atomic.AtomicBoolean importing=new java.util.concurrent.atomic.AtomicBoolean();
+    private void dataMenu(){
+        String state;
+        try {state=new LocalInstall(getFilesDir(),null,null).status();}
+        catch(Exception error){state="Không đọc được trạng thái cài đặt";}
+        new AlertDialog.Builder(this).setTitle("Dữ liệu Java 26.4")
+            .setMessage(state+"\n\nCòn thiếu bảng Falcon 26.4 và phiên chơi Android. Chưa thể mở thế giới.\n\nChỉ dùng dữ liệu bạn sở hữu. Nhập thành công sẽ thay bộ dữ liệu cũ. Tệp gốc giữ nguyên.")
+            .setPositiveButton("Nhập…",(d,w)->new AlertDialog.Builder(this)
+                .setTitle("Chọn nguồn dữ liệu")
+                .setItems(new String[]{"JAR 26.4 · chỉ assets và data","ZIP · phiên bản và kho tài nguyên"},(a,i)->
+                    new AlertDialog.Builder(this).setTitle(i==0?"Nhập JAR":"Nhập ZIP")
+                        .setMessage(i==0?"Chọn client 26.4.jar tối đa 128 MiB. Bộ dữ liệu mới sẽ thiếu kho ngoài JAR.":"ZIP tối đa 1,5 GiB. Đặt versions/26.4, assets/indexes và assets/objects ở gốc ZIP. Chỉ cần tệp của bản 26.4. Không thêm tài khoản hoặc thế giới.")
+                        .setPositiveButton("Chọn tệp",(b,j)->pickFile(85+i)).setNegativeButton("Hủy",null).show())
+                .setNegativeButton("Đóng",null).show())
+            .setNeutralButton("Xem JAR",(d,w)->pickFile(28))
+            .setNegativeButton("Đóng",null).show();
+    }
+    private void importData(android.net.Uri uri,boolean full){
+        if(!"content".equals(uri.getScheme()))return;
+        if(!importing.compareAndSet(false,true)){
+            Toast.makeText(this,"Đang nhập dữ liệu",Toast.LENGTH_SHORT).show();
+            return;
+        }
+        AlertDialog busy=new AlertDialog.Builder(this).setTitle("Nhập dữ liệu 26.4")
+            .setMessage("Đang mở tệp…").setCancelable(false).setNegativeButton("Hủy",null).show();
+        Thread worker=new Thread(()->{
+            String result;
+            try(java.io.InputStream in=getContentResolver().openInputStream(uri)){
+                System.loadLibrary("falcon");
+                LocalInstall install=new LocalInstall(getFilesDir(),Main::nativeMetadata,
+                    msg->runOnUiThread(()->{if(busy.isShowing())busy.setMessage(msg);}));
+                result=install.install(in,full)+"\n\nĐã lưu vào thư mục riêng. Chưa có phiên chơi.";
+            }catch(Exception|LinkageError|StackOverflowError e){
+                result="Không thể hoàn tất. "+(e instanceof java.io.IOException?e.getMessage():"Kiểm tra cấu trúc gói và thông tin phiên bản.");
+            }finally{importing.set(false);}
+            String report=result;
+            runOnUiThread(()->{
+                if(isDestroyed()||isFinishing())return;
+                busy.dismiss();
+                new AlertDialog.Builder(this).setTitle("Dữ liệu 26.4").setMessage(report)
+                    .setPositiveButton("Đóng",null).show();
+            });
+        },"Falcon import");
+        busy.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v->{
+            worker.interrupt();v.setEnabled(false);busy.setMessage("Đang hủy…");
+        });
+        worker.start();
+    }
     private void pickFile(int request){
                 android.content.Intent picker=new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT);
                 picker.addCategory(android.content.Intent.CATEGORY_OPENABLE);
@@ -297,6 +346,10 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         super.onActivityResult(request,result,data);
         if(request==PackLibrary.PICK){
             if(result==RESULT_OK&&data!=null)library.read(data.getData());
+            return;
+        }
+        if((request==85||request==86)&&result==RESULT_OK&&data!=null&&data.getData()!=null){
+            importData(data.getData(),request==86);
             return;
         }
         if(request==28&&result==RESULT_OK&&data!=null&&data.getData()!=null){
@@ -367,7 +420,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
     }
     private void runChecks(){
         String[] names={"Phép biến đổi 2D và góc quay","Văn bản và đường dẫn UTF-8",
-            "Đọc và ghi cấu hình trong bộ nhớ","Định danh tài nguyên","Đọc hai shader SPIR-V của bản thử"};
+            "Đọc và ghi cấu hình trong bộ nhớ","Định danh tài nguyên","Đọc hai shader SPIR-V của bản thử","NBT và kiểm tra GZIP","Đọc ZIP nén Deflate"};
         int mask;
         try {
             System.loadLibrary("falcon");
@@ -377,7 +430,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
                 .setMessage(error.getMessage()).setPositiveButton("Đóng",null).show();
             return;
         }
-        StringBuilder report=new StringBuilder("Falcon Android 0.8.0 · arm64-v8a\n");
+        StringBuilder report=new StringBuilder("Falcon Android 0.8.5 · arm64-v8a\n");
         report.append(Build.MODEL).append(" · Android ").append(Build.VERSION.RELEASE).append("\n");
         long rss=residentBytes();
         if(rss>0)report.append("RAM thường trú (RSS) · ").append(rss/1048576).append(" MiB\n");
@@ -386,9 +439,9 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         for(int i=0;i<names.length;i++){
             report.append((mask&(1<<i))!=0?"✓  ":"✗  ").append(names[i]).append("\n");
         }
-        report.append("\nChỉ kiểm tra 5 thành phần C++ trong APK. Chưa kiểm tra toàn bộ game.");
+        report.append("\nChỉ kiểm tra 7 thành phần C++ trong APK. Chưa kiểm tra toàn bộ game.");
         new AlertDialog.Builder(this)
-            .setTitle("Kiểm tra ARM64 · "+Integer.bitCount(mask)+"/5")
+            .setTitle("Kiểm tra ARM64 · "+Integer.bitCount(mask)+"/7")
             .setMessage(report.toString())
             .setNeutralButton("Sao chép",(d,w)->{
                 android.content.ClipboardManager clipboard=getSystemService(android.content.ClipboardManager.class);
@@ -397,7 +450,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
             .setPositiveButton("Đóng",null).show();
     }
     private void about() {
-        new AlertDialog.Builder(this).setTitle("Falcon Android   /   0.8.0")
+        new AlertDialog.Builder(this).setTitle("Falcon Android   /   0.8.5")
             .setMessage("Bản thử đồ họa Vulkan cho Android ARM64. Dùng cần ảo để bay và vuốt màn hình để nhìn quanh. Nút FPS đổi giới hạn tốc độ khung hình.\n\nChưa hỗ trợ mở thế giới hoặc kết nối máy chủ.\n\nMã nguồn Apache 2.0 · Dựa trên itarqos5/Falcon.\n"+gpu)
             .setPositiveButton("Đóng",null)
             .setNegativeButton("Kiểm tra ARM64",(d,w)->runChecks())

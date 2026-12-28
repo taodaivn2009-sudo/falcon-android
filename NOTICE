@@ -12,3 +12,8 @@ and src/vulkan/spirv_reflect.{cpp,hpp}. These are licensed under Apache-2.0.
 
 Also includes falcon/platform/memory.hpp and src/platform/memory.cpp from
 the same revision. The Android port limits malloc_trim to glibc.
+
+Falcon asset readers from the same Apache-2.0 revision:
+src/assets/{zip_archive,nbt}.cpp, src/platform/mapped_file.cpp and
+corresponding include/falcon headers. The Android port replaces stb
+decompression in both asset readers with bounded system zlib decoding.

@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -eu
+mkdir -p build/install85
+jar=build/import-json.jar
+if [ ! -f "$jar" ]; then
+  curl --retry 3 -fsSL https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o "$jar"
+fi
+echo "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed  $jar" | sha256sum -c -
+jdk="${JAVA_HOME:-$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")}"
+"${CXX:-c++}" -std=c++20 -fPIC -shared -Inative/upstream -I"$jdk/include" -I"$jdk/include/linux" \
+ native/metadata.cpp native/upstream/{zip_archive,mapped_file}.cpp -lz -o build/metadata.so
+javac --release 8 -cp "$jar" -d build/install85 src/org/community/falcon/{LocalInstall,JarInfo}.java tests/InstallTest.java tests/jni/Main.java
+java -ea -cp "build/install85:$jar" org.community.falcon.InstallTest native
