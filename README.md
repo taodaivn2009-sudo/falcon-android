@@ -2,6 +2,16 @@
 
 Bản chuyển thử nghiệm phần đồ họa Vulkan của [Falcon](https://github.com/itarqos5/Falcon) sang Android ARM64. Mã nguồn mở miễn phí theo Apache 2.0. Dự án độc lập do cộng đồng phát triển.
 
+## 0.9.0-alpha.3 · Đi bộ góc nhìn thứ nhất
+
+Chọn **Địa hình 3D → Đi bộ · Thung lũng đèn** để mở cảnh voxel tự tạo, chạy độc lập bằng C++20 và Vulkan. Vuốt để nhìn, di chuyển bằng cần ảo hoặc W/A/S/D. Nhảy bằng Space hoặc nút Nhảy. Shift trái hoặc Đèn bật và tắt ánh sáng xung quanh. Ctrl trái hoặc Nhanh tăng tốc. Đặt lại đưa nhân vật về điểm xuất phát. Khi rơi khỏi vùng, nhân vật tự trở về.
+
+**Địa hình 3D → Đi bộ · Chọn .mca** đọc tối đa 3 × 3 chunk quanh điểm có dữ liệu gần tâm tệp. Vùng quan sát tối đa 48 × 48 × 48 ô. Cần cả WORLD_SURFACE và sections với block_states theo định dạng hỗ trợ. Ba loại không khí được coi là trống. Các loại khác, kể cả nước và cây, được coi là khối đặc. Màu do Falcon tự tạo. Không ghi thay đổi vào tệp nguồn. Thử nghiệm này chưa hỗ trợ sinh tồn, vật phẩm, máy chủ hoặc một phiên chơi Java 26.4.
+
+Tạo tệp thử chín chunk có hai vòm bằng `python3 scripts/sample_valley.py` sau khi tạo thư mục build. Mở `build/Falcon-Jade.mca` trực tiếp qua trình chọn tệp. Đây là mẫu cho trình đọc, không đưa vào thư mục bản lưu. Tệp mẫu cũ Falcon-Demo.mca chỉ có độ cao, dùng cho chế độ bay và bản đồ.
+
+[Build ARM64](https://github.com/taodaivn2009-sudo/falcon-android/actions/runs/52272219173) · [Kiểm thử](docs/arm64-0.9.0-alpha.3.txt) · [Định dạng chunk](https://minecraft.wiki/w/Chunk_format)
+
 ## 0.9.0-alpha.2 · Xem địa hình 3D độc lập
 
 - Chọn **Địa hình 3D → Bay thử**. Vùng mẫu tự tạo đi kèm APK. Không cần launcher, JAR, tài khoản hoặc mạng.
@@ -74,7 +84,7 @@ ZIP chứa versions/26.4/26.4.jar, versions/26.4/26.4.json, assets/indexes/&lt;i
 
 ## Lộ trình cộng đồng
 
-Mục tiêu 0.9 là kiểm chứng khả năng chơi Java 26.4. Cần có bằng chứng chạy phiên chơi trên thiết bị, điều khiển, hiển thị và thoát an toàn trước khi xác nhận hỗ trợ. 0.9.0-alpha.2 chưa tích hợp phiên chơi đó. 1.0 là mốc dự kiến phát hành chính thức sau khi kiểm tra độ ổn định.
+Mục tiêu 0.9 là kiểm chứng khả năng chơi Java 26.4. Cần có bằng chứng chạy phiên chơi trên thiết bị, điều khiển, hiển thị và thoát an toàn trước khi xác nhận hỗ trợ. 0.9.0-alpha.3 chưa tích hợp phiên chơi đó. 1.0 là mốc dự kiến phát hành chính thức sau khi kiểm tra độ ổn định.
 
 ## Requirements
 
@@ -97,7 +107,7 @@ CI only produces unsigned APKs. Keep your signing keys outside the repository.
 
 - [Upstream revision](https://github.com/itarqos5/Falcon/tree/7df41e7cf7db014c9df53ad88a99277b74470c1e/src/vulkan) provides the device selection, Vulkan resources, synchronization and swapchain in `native/falcon`. The Android adapter replaces GLFW with libvulkan and ANativeWindow.
 - The Java Activity owns the SurfaceView. A worker thread calls the C++ renderer via JNI. The shader sources live in `shaders/`.
-- The standalone Android executable `build/smoke` needs libfalcon.so from the APK on its library path. Run it in a writable directory. It presents 48 frames to two AImageReader surfaces, checks day/night RGB sums, compares frames with and without the first ring and saves six PPM files. It does not exercise the Activity.
+- The standalone Android executable `build/smoke` needs libfalcon.so from the APK on its library path. Run it in a writable directory. It presents 48 frames to two AImageReader surfaces, checks day/night RGB sums, compares frames with and without the first ring and saves seven PPM files. It does not exercise the Activity.
 - For device QA, check first launch, swipe, toggles, the back button, rotation, background and resume. Report your device, Android version, GPU, Vulkan version and the steps to reproduce.
 
 Contributions welcome through issues and pull requests. Please use original assets and omit private credentials. See [NOTICE](NOTICE) and [LICENSE](LICENSE).

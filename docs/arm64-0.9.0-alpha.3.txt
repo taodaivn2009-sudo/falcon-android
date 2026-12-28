@@ -1,0 +1,86 @@
+d89528d10b4f562d45220c58933495ab21898fab660bf1b36b7a4ea734d29070  /sdcard/Download/Falcon-0.9.0-alpha.3.apk
+25d2aa306fec4d8a7713ff2a9191e6a5050ce10141b49a8e78c430616e1bf1ef  /sdcard/Download/Falcon-Jade.mca
+PASS native resource source, post-install verification, changed and missing object
+PASS level.dat NBT, gzip, UTF-8, signed 64-bit seed, invalid CRC and missing Data
+PASS JAR + indexed ZIP, version, paths, bad digest, damaged ZIP, rollback, class exclusion
+Thế giới · Quần đảo thử nghiệm
+Phiên bản · Falcon Demo
+DataVersion · 1
+Chế độ · Sáng tạo
+Seed · -1234567890123456
+PASS sample and 161 truncated inputs
+PASS 1024 chunks, 262144 heights, negative X, raw/zlib/gzip, Y -25..203
+PASS 3D chunk section: 257 occupied cells, air gap and isolated voxel
+PASS 64 MiB cap, cancellation, temporary file cleanup
+PASS missing, unsupported, invalid length, invalid offset, truncated files and cache cleanup
+PASS 26.4 profile, single manifest, no bundled game or mods
+PASS walk 30/60/120 Hz, jump, gravity, landing, wall collision, fall recovery
+PASS Jade fixture: nine chunks, floor, open passage and arch roof
+Flight save, restore, overwrite and invalid data OK
+Falcon component checks: 0x7f (expected 0x7f)
+Mali-G68  /  Vulkan 1.3.219 / 640x360
+frame 0 RGB sum 59034784
+PASS: ring visible in GPU readback
+PASS 522242 triangles, GPU terrain and yaw change
+PASS first-person voxel terrain and light
+frame 12 RGB sum 41100074
+Mali-G68  /  Vulkan 1.3.219 / 1280x720
+frame 0 RGB sum 426492866
+PASS: ring visible in GPU readback
+PASS 522242 triangles, GPU terrain and yaw change
+PASS first-person voxel terrain and light
+frame 12 RGB sum 233455519
+PASS: 48 frames, two surfaces, teardown + restart
+hint=1 preTransform=1 extent=1280x590
+hint=2 preTransform=1 extent=1280x590
+hint=8 preTransform=1 extent=1280x590
+hint=4 preTransform=1 extent=1280x590
+PASS: four simulated transforms, menu and flight match upright reference
+aurora
+Flight save, restore, overwrite and invalid data OK
+Falcon component checks: 0x7f (expected 0x7f)
+Mali-G68  /  Vulkan 1.3.219 / 640x360
+frame 0 RGB sum 68759939
+PASS: ring visible in GPU readback
+PASS 522242 triangles, GPU terrain and yaw change
+PASS first-person voxel terrain and light
+frame 12 RGB sum 41100074
+Mali-G68  /  Vulkan 1.3.219 / 1280x720
+frame 0 RGB sum 439726787
+PASS: ring visible in GPU readback
+PASS 522242 triangles, GPU terrain and yaw change
+PASS first-person voxel terrain and light
+frame 12 RGB sum 238644984
+PASS: 48 frames, two surfaces, teardown + restart
+ember
+Flight save, restore, overwrite and invalid data OK
+Falcon component checks: 0x7f (expected 0x7f)
+Mali-G68  /  Vulkan 1.3.219 / 640x360
+frame 0 RGB sum 73248183
+PASS: ring visible in GPU readback
+PASS 522242 triangles, GPU terrain and yaw change
+PASS first-person voxel terrain and light
+frame 12 RGB sum 41100074
+Mali-G68  /  Vulkan 1.3.219 / 1280x720
+frame 0 RGB sum 458799823
+PASS: ring visible in GPU readback
+PASS 522242 triangles, GPU terrain and yaw change
+PASS first-person voxel terrain and light
+frame 12 RGB sum 229900721
+PASS: 48 frames, two surfaces, teardown + restart
+snow
+Flight save, restore, overwrite and invalid data OK
+Falcon component checks: 0x7f (expected 0x7f)
+Mali-G68  /  Vulkan 1.3.219 / 640x360
+frame 0 RGB sum 77786003
+PASS: ring visible in GPU readback
+PASS 522242 triangles, GPU terrain and yaw change
+PASS first-person voxel terrain and light
+frame 12 RGB sum 41100074
+Mali-G68  /  Vulkan 1.3.219 / 1280x720
+frame 0 RGB sum 536949920
+PASS: ring visible in GPU readback
+PASS 522242 triangles, GPU terrain and yaw change
+PASS first-person voxel terrain and light
+frame 12 RGB sum 245814434
+PASS: 48 frames, two surfaces, teardown + restart
