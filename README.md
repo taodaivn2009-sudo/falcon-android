@@ -2,9 +2,18 @@
 
 Bản chuyển thử nghiệm phần đồ họa Vulkan của [Falcon](https://github.com/itarqos5/Falcon) sang Android ARM64. Mã nguồn mở miễn phí theo Apache 2.0. Dự án độc lập do cộng đồng phát triển.
 
-**0.8.5 · Offline data import** renders an original mountain landscape. Use the virtual stick to fly over the islands and swipe to look around, switch between daylight and night, pause the animation or select a 30/60 FPS cap. The counter measures the preview render loop. No accounts, network permissions or game assets. There is no survival gameplay, game launcher or multiplayer in this build.
+**0.8.6 · Offline resource and world inspection** renders an original mountain landscape. Use the virtual stick to fly over the islands and swipe to look around, switch between daylight and night, pause the animation or select a 30/60 FPS cap. The counter measures the preview render loop. No accounts, network permissions or game assets. There is no survival gameplay, game launcher or multiplayer in this build.
 
-## Chuẩn bị dữ liệu 26.4 với 0.8.5
+## Kiểm tra dữ liệu 0.8.6
+
+Chọn **Dữ liệu → Kiểm tra…**.
+
+- **Quét bộ đang cài** dùng Falcon ResourceSource để mở tệp ngôn ngữ Anh, Việt và danh mục âm thanh. Nếu đã nhập ZIP có asset-index.json, ứng dụng đọc lại kích thước và SHA-1 của từng mục trong danh mục đã lưu. Khi có lỗi, báo cáo ghi đường dẫn đầu tiên. Quét không thay đổi bộ đang cài.
+- **Đọc thế giới · level.dat** cho phép chọn tệp Java NBT thô hoặc GZIP tối đa 8 MiB. Ứng dụng đọc tên, phiên bản, DataVersion, chế độ và seed nếu có. Dấu gạch ngang biểu thị trường bị thiếu hoặc không đọc được.
+- [Tệp thử tự tạo](examples/inspection/Falcon-Demo-level.dat) chỉ chứa thông tin minh họa. Chọn trực tiếp qua trình chọn tệp. Không chép đè level.dat trong bản lưu.
+- [Kết quả kiểm thử 0.8.6](docs/arm64-0.8.6.txt). Kiểm tra tệp chưa xác nhận được khả năng chơi.
+
+## Chuẩn bị dữ liệu 26.4
 
 Ứng dụng dùng tệp của người chơi, không yêu cầu quyền mạng. Chọn **Dữ liệu → Nhập…**. Có hai cách nhập độc lập. Lần nhập thành công tiếp theo thay toàn bộ bộ dữ liệu trước.
 
@@ -24,7 +33,7 @@ ZIP chứa versions/26.4/26.4.jar, versions/26.4/26.4.json, assets/indexes/&lt;i
 - **Đua 8 vòng** mở đường bay tính giờ trên quần đảo. Bay thẳng để qua vòng đầu, sau đó dùng chỉ dẫn trái, phải và độ cao. Có thể bay ngược qua vòng đã lỡ. Tạm dừng để ngừng đồng hồ. Kỷ lục lưu trên thiết bị.
 - **Bay tự do** cho phép lưu và khôi phục vị trí. Trong cuộc đua, ứng dụng ẩn mục này để tránh dịch chuyển tức thời.
 - Dùng cần ảo hoặc bàn phím vật lý W/A/S/D, Space, Shift trái và Ctrl trái. Vuốt để nhìn quanh. Có thể nhập một phần bố cục Zalith Launcher 2 như hướng dẫn bên dưới.
-- **Dữ liệu → Xem JAR** đọc thông tin phiên bản, giao thức và dữ liệu thế giới từ version.json trong tệp do bạn chọn. Ứng dụng tạo bản sao tạm trong thư mục riêng rồi xóa sau khi đọc. Giới hạn tệp 128 MiB và metadata 64 KiB. Dữ liệu do tệp tự khai báo. Ứng dụng không thực thi mã JAR.
+- **Dữ liệu → Kiểm tra… → Xem phiên bản JAR** đọc thông tin phiên bản, giao thức và dữ liệu thế giới từ version.json trong tệp do bạn chọn. Ứng dụng tạo bản sao tạm trong thư mục riêng rồi xóa sau khi đọc. Giới hạn tệp 128 MiB và metadata 64 KiB. Dữ liệu do tệp tự khai báo. Ứng dụng không thực thi mã JAR.
 
 ## Lộ trình cộng đồng
 
