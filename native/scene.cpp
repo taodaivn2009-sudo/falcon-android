@@ -2,6 +2,7 @@
 #include "falcon/vk_swapchain.hpp"
 #include "fragment.h"
 #include "vertex.h"
+#include <algorithm>
 #include <stdexcept>
 namespace sky {
 using namespace falcon::vulkan;
@@ -11,7 +12,10 @@ VkPipelineLayout layout{};
 VkShaderModule modules[2]{};
 struct Params {
   float width, height, time, pan, night, x, z, pitch, world, altitude;
+  std::int32_t materials[16];
+  std::int32_t custom;
 };
+static_assert(sizeof(Params) == 108);
 void check(VkResult value, const char *label) {
   if (value != VK_SUCCESS)
     throw std::runtime_error(std::string(label) + " / " +
@@ -94,7 +98,7 @@ std::string open(ANativeWindow *window) {
   return core().deviceName + "  /  Vulkan " + core().versionText;
 }
 void render(float time, float pan, float night, float x, float z, float pitch,
-            float world, float altitude) {
+            float world, float altitude, const std::int32_t *pack) {
   ensureBackbuffer();
   auto &bb = backbuffer();
   auto cb = cmd();
@@ -113,6 +117,10 @@ void render(float time, float pan, float night, float x, float z, float pitch,
   ri.pColorAttachments = &color;
   Params p{float(bb.width), float(bb.height), time, pan, night, x, z, pitch,
            world,           altitude};
+  if (pack) {
+    std::copy_n(pack, 16, p.materials);
+    p.custom = 1;
+  }
   VkViewport viewport{0, 0, p.width, p.height, 0, 1};
   api::vkCmdBeginRendering(cb, &ri);
   api::vkCmdSetViewport(cb, 0, 1, &viewport);

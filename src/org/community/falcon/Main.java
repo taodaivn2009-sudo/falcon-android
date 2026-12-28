@@ -10,7 +10,7 @@ import java.util.concurrent.CountDownLatch;
 
 public final class Main extends Activity implements SurfaceHolder.Callback {
     private static native String start(Surface surface);
-    private static native void frame(float time, float pan, float night,float x,float z,float pitch,boolean world,float altitude);
+    private static native void frame(float time, float pan, float night,float x,float z,float pitch,boolean world,float altitude,int[] materials);
     private static native void stop();
 
     private final HandlerThread thread = new HandlerThread("Falcon Vulkan");
@@ -26,6 +26,19 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
     private int generation;
     private String gpu = "";
     private FlightPad pad;
+    private PackLibrary library;
+    private LinearLayout previewBar;
+    private TextView packsButton,previewTitle;
+    boolean canPreview(){return !exploring;}
+    void previewPack(String name){
+        previewTitle.setText(name);
+        showScene(true);
+    }
+    private void endPreview(boolean apply){
+        library.finish(apply);
+        showScene(false);
+        if(!apply)library.open();
+    }
     private int quality;
     private volatile boolean smooth;
     // Render-thread state survives activity pauses and surface replacements.
@@ -131,6 +144,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         fullScreen();
         cap=getPreferences(0).getInt("cap",30);
         night=getPreferences(0).getBoolean("night",false)?1:0;
+        library=new PackLibrary(this);
         thread.start();
         render=new Handler(thread.getLooper());
         FrameLayout root=new FrameLayout(this);
@@ -151,7 +165,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         menu.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
             new int[]{0xf40a0e20,0x990e1127,0x000c142a}));
         root.addView(menu);
-        TextView badge=label("ANDROID    /    COMMUNITY   0.4",12,0xffffbc80);
+        TextView badge=label("ANDROID    /    COMMUNITY   0.5",12,0xffffbc80);
         badge.setLetterSpacing(.16f);
         badge.setTypeface(Typeface.DEFAULT_BOLD);
         put(menu,badge,0);
@@ -167,7 +181,11 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         play=button("Bay qua quần đảo     →",true,v->showScene(true));
         play.setEnabled(false);
         play.setAlpha(.5f);
-        put(menu,play,22);
+        LinearLayout primary=new LinearLayout(this);
+        put(primary,play,0);
+        packsButton=button("Tài nguyên",false,v->library.open());
+        put(primary,packsButton,10);
+        put(menu,primary,22);
         LinearLayout row=new LinearLayout(this);
         rate=button(cap+" FPS",false,v->{
             cap=cap==30?60:30;
@@ -212,6 +230,18 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         put(editor,button("Đặt lại",false,v->pad.reset()),6);
         put(editor,button("Lưu",true,v->finishEdit(true)),6);
         anchor(root,editor,Gravity.TOP|Gravity.CENTER_HORIZONTAL,0,8);
+        previewBar=new LinearLayout(this);
+        previewBar.setGravity(Gravity.CENTER_VERTICAL);
+        previewTitle=label("",15,Color.WHITE);
+        previewTitle.setMaxWidth(dp(190));
+        previewTitle.setSingleLine();
+        previewTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        previewTitle.setPadding(dp(10),dp(12),dp(10),dp(12));
+        previewTitle.setBackgroundColor(0xcc161b31);
+        put(previewBar,button("‹   Hủy",false,v->endPreview(false)),0);
+        put(previewBar,previewTitle,8);
+        put(previewBar,button("Áp dụng",true,v->endPreview(true)),8);
+        anchor(root,previewBar,Gravity.TOP|Gravity.CENTER_HORIZONTAL,0,10);
         showScene(false);
         setContentView(root);
     }
@@ -248,6 +278,10 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
     }
     @Override protected void onActivityResult(int request,int result,android.content.Intent data){
         super.onActivityResult(request,result,data);
+        if(request==PackLibrary.PICK){
+            if(result==RESULT_OK&&data!=null)library.read(data.getData());
+            return;
+        }
         if(request!=23||result!=RESULT_OK||data==null||data.getData()==null)return;
         android.net.Uri uri=data.getData();
         if(!"content".equals(uri.getScheme()))return;
@@ -275,7 +309,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         }).start();
     }
     private void about() {
-        new AlertDialog.Builder(this).setTitle("Falcon Android   /   0.4.0")
+        new AlertDialog.Builder(this).setTitle("Falcon Android   /   0.5.0")
             .setMessage("Bản thử đồ họa Vulkan cho Android ARM64. Dùng cần ảo để bay và vuốt màn hình để nhìn quanh. Nút FPS đổi giới hạn tốc độ khung hình.\n\nChưa hỗ trợ mở thế giới hoặc kết nối máy chủ.\n\nMã nguồn Apache 2.0 · Dựa trên itarqos5/Falcon.\n"+gpu)
             .setPositiveButton("Đóng",null)
             .setNeutralButton("Mã nguồn",(d,w)->{
@@ -293,13 +327,16 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         exploring=show;
         menu.setVisibility(show?View.GONE:View.VISIBLE);
         editor.setVisibility(show&&pad.editing?View.VISIBLE:View.GONE);
-        controls.setVisibility(show&&!pad.editing?View.VISIBLE:View.GONE);
-        fps.setVisibility(show&&!pad.editing?View.VISIBLE:View.GONE);
-        if(show) Toast.makeText(this,pad.editing?"Kéo nút để di chuyển · Chạm để chọn":"Giữ Lên hoặc Xuống để đổi độ cao",Toast.LENGTH_SHORT).show();
+        if(!show&&library.previewing())library.finish(false);
+        boolean preview=library.previewing();
+        previewBar.setVisibility(preview?View.VISIBLE:View.GONE);
+        controls.setVisibility(show&&!preview&&!pad.editing?View.VISIBLE:View.GONE);
+        fps.setVisibility(show&&!preview&&!pad.editing?View.VISIBLE:View.GONE);
+        if(show) Toast.makeText(this,preview?"Xem thử · Vuốt để nhìn quanh":pad.editing?"Kéo nút để di chuyển · Chạm để chọn":"Giữ Lên hoặc Xuống để đổi độ cao",Toast.LENGTH_SHORT).show();
         else {mode.setEnabled(true);paused=false;toggle.setText("Tạm dừng");}
     }
     @Override public void onBackPressed(){
-        if(pad.editing)finishEdit(false); else if(exploring)showScene(false); else super.onBackPressed();
+        if(library.previewing())endPreview(false); else if(pad.editing)finishEdit(false); else if(exploring)showScene(false); else super.onBackPressed();
     }
 
     // Only this worker touches the upstream singleton, including teardown.
@@ -354,7 +391,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
                 }
                 last=now;
                 lighting+=(night-lighting)*.14f;
-                frame(time,world?yaw:0,lighting,x,z,pitch,world,altitude);
+                frame(time,world?yaw:0,lighting,x,z,pitch,world,altitude,library.materials);
                 count++;
                 if(now-since>=1000000000L){
                     String value=Math.round(count*1e9/(now-since))+" FPS";

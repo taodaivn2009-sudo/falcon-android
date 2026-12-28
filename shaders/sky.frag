@@ -1,6 +1,16 @@
 #version 450
-layout(push_constant) uniform State {vec2 size; float time; float pan; float night; float x; float z; float pitch; float world; float altitude;} scene;
+layout(push_constant) uniform State {vec2 size; float time; float pan; float night; float x; float z; float pitch; float world; float altitude; uint materials[16]; uint custom;} scene;
 layout(location=0) out vec4 pixel;
+vec3 paint(int index,vec3 fallback){
+    if(scene.custom==0u)return fallback;
+    uint rgb=scene.materials[index];
+    return vec3(rgb>>16u,(rgb>>8u)&255u,rgb&255u)/255.;
+}
+float tile(vec2 pos){
+    ivec2 texel=min(ivec2(fract(pos)*8.),ivec2(7));
+    uint row=scene.materials[8+texel.y];
+    return .76+.03*float((row>>uint(4*texel.x))&15u);
+}
 float hash(float x) {return fract(sin(mod(x,512.)*43.27)*952.73);}
 // Column traversal through a terraced archipelago.
 float elevation(vec2 p) {
@@ -15,8 +25,8 @@ vec3 islands(vec2 uv) {
                     +q.x*vec3(cos(a),0,-sin(a)));
     vec3 origin=vec3(scene.x,scene.altitude,scene.z);
     float n=scene.night;
-    vec3 mist=mix(vec3(1.,.74,.55),vec3(.22,.31,.56),n);
-    vec3 sky=mix(mist,mix(vec3(.21,.45,.67),vec3(.025,.04,.14),n),smoothstep(0.,.58,ray.y));
+    vec3 mist=mix(paint(1,vec3(1.,.74,.55)),vec3(.22,.31,.56),n);
+    vec3 sky=mix(mist,mix(paint(0,vec3(.21,.45,.67)),vec3(.025,.04,.14),n),smoothstep(0.,.58,ray.y));
     vec3 sun=normalize(vec3(.56,.18,.9));
     float d=length(ray-sun);
     sky+=vec3(1,.86,.58)*(.24*exp(-d*7.)+1.-smoothstep(.078,.081,d));
@@ -36,15 +46,17 @@ vec3 islands(vec2 uv) {
         if(top<=min(edge.x,edge.y)){
             float t=max(enter,top);
             vec3 p=origin+ray*t;
-            vec3 c=mix(vec3(.18,.46,.37),vec3(.71,.83,.42),h*.16);
+            vec3 c=mix(paint(4,vec3(.18,.46,.37)),paint(5,vec3(.71,.83,.42)),h*.16);
             if(h==0.){
                 float wave=sin(p.z*13.+scene.time*2.+sin(p.x*8.));
-                c=vec3(.055,.48,.6)+.036*wave;
+                c=paint(2,vec3(.055,.48,.6))+.036*wave;
                 c+=vec3(1.,.73,.48)*pow(max(0.,dot(reflect(ray,vec3(0,1,0)),sun)),50.)*(.6+.4*wave);
             }else if(top<enter){
-                c=mix(vec3(.34,.19,.27),vec3(.88,.49,.29),p.y*.15)*shade;
+                c=mix(paint(6,vec3(.34,.19,.27)),paint(7,vec3(.88,.49,.29)),p.y*.15)*shade;
                 c*=.92+.08*fract(p.y);
-            }else if(h==1.)c=vec3(.95,.72,.42);
+            }else if(h==1.)c=paint(3,vec3(.95,.72,.42));
+            if(scene.custom!=0u && h>0.)
+                c*=tile(top<enter ? vec2(shade<.9?p.z:p.x,-p.y) : p.xz);
             c*=mix(vec3(1.),vec3(.34,.45,.72),n);
             return mix(c,sky,smoothstep(8.,41.,t));
         }
@@ -68,8 +80,8 @@ void main() {
     float y=uv.y;
     float n=scene.night;
     float r=length(vec2(x,y-.63));
-    vec3 horizon=mix(vec3(1.,.67,.38),vec3(.31,.51,.72),n);
-    vec3 high=mix(vec3(.17,.18,.41),vec3(.025,.052,.16),n);
+    vec3 horizon=mix(paint(1,vec3(1.,.67,.38)),vec3(.31,.51,.72),n);
+    vec3 high=mix(paint(0,vec3(.17,.18,.41)),vec3(.025,.052,.16),n);
     vec3 light=mix(vec3(1.,.96,.72),vec3(.75,.96,1.),n);
     vec3 c=mix(horizon,high,smoothstep(.37,1.10,y));
     c+=light*.25*exp(-r*4.);
@@ -83,7 +95,7 @@ void main() {
         float ridge=.42-k*.052+.14*hill(u)+.04*hill(u*3.)+.017*hill(u*10.);
         ridge+=.18*smoothstep(.20,.78,abs(x));
         if (y<ridge) {
-            vec3 rock=mix(vec3(.54,.29,.37),vec3(.09,.23,.39),n);
+            vec3 rock=mix(paint(7,vec3(.54,.29,.37)),vec3(.09,.23,.39),n);
             c=mix(rock,vec3(.029,.063,.145),.26*k)+.055*(ridge-y);
         }
     }

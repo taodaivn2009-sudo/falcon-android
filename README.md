@@ -2,7 +2,7 @@
 
 Bản chuyển thử nghiệm phần đồ họa Vulkan của [Falcon](https://github.com/itarqos5/Falcon) sang Android ARM64. Mã nguồn mở miễn phí theo Apache 2.0. Dự án độc lập do cộng đồng phát triển.
 
-**0.4.0 · Graphics preview** renders an original mountain landscape. Use the virtual stick to fly over the islands and swipe to look around, switch between daylight and night, pause the animation or select a 30/60 FPS cap. The counter measures the preview render loop. No accounts, network permissions or game assets. There is no survival gameplay, game launcher or multiplayer in this build.
+**0.5.0 · Graphics preview** renders an original mountain landscape. Use the virtual stick to fly over the islands and swipe to look around, switch between daylight and night, pause the animation or select a 30/60 FPS cap. The counter measures the preview render loop. No accounts, network permissions or game assets. There is no survival gameplay, game launcher or multiplayer in this build.
 
 ## Requirements
 
@@ -44,3 +44,22 @@ The original island shader traces a height field from a free camera. Rendering i
 Chọn **Cài đặt** để đổi độ phân giải tối đa, độ nhạy từ 50% đến 200% và bật hoặc tắt làm mượt camera. Ứng dụng giữ tỷ lệ màn hình, lưu lựa chọn trên máy và giữ vị trí khi tạm chuyển ứng dụng. Tạm dừng sẽ ngừng gửi khung hình mới cho Vulkan sau khung cuối. Menu giới hạn ở 30 FPS.
 
 The fullscreen shader skips empty space above the highest terrace. Its pass needs only a color buffer. The standalone `build/bench` uses the same library path as `build/smoke`. It traces a fixed flight at 1280×720 with 20 warm-up frames and 100 measured frames. Report median and p95 wall time through CPU image acquisition. This includes synchronization and polling overhead and excludes the Java UI and display compositor.
+
+## Tài nguyên (0.5)
+
+Vào **Tài nguyên** và chọn bảng màu để bay thử. **Áp dụng** lưu lựa chọn trên máy. **Hủy** quay lại thư viện với gói cũ. **Gỡ** xóa bản nhập trong ứng dụng và giữ nguyên tệp nguồn. Gỡ gói đang dùng sẽ đưa cảnh về mặc định.
+
+Bản thử này dùng định dạng Falcon riêng cho màu môi trường và họa tiết địa hình. Chưa hỗ trợ resource pack của Minecraft. Có sẵn hai gói trong [packs](packs). Để tự tạo gói, sửa [ví dụ Đảo tuyết](examples/falcon.json) và chọn **Nhập JSON / ZIP**.
+
+- JSON UTF-8 tối đa 16 KiB, hoặc ZIP tối đa 64 KiB chỉ chứa một tệp `falcon.json` ở thư mục gốc.
+- Dùng `format` bằng 1 và `name` dài 1–40 ký tự. Tám màu dạng `#RRGGBB` gồm `sky`, `horizon`, `water`, `shore`, `low`, `high`, `stone`, `cliff`.
+- `tile` là tám chuỗi, mỗi chuỗi gồm tám chữ số thập lục phân từ 0 đến F. Giá trị 8 giữ nguyên màu, số nhỏ hơn làm tối và số lớn hơn làm sáng. Họa tiết lặp trên đất và vách đá.
+- Lưu tối đa 16 gói nhập. Nếu màu và họa tiết trùng một gói đã có, ứng dụng sẽ mở gói đó.
+
+For the desktop parser test, set JSON_JAR to the local path of org.json:json:20240303, then run the commands below. The APK uses Android's built-in org.json. The test writes two 64-byte material files for the optional argument of the ARM64 smoke test, e.g. `./smoke aurora.bin`.
+
+```sh
+mkdir -p build/packtests
+javac -encoding UTF-8 -cp "$JSON_JAR" -d build/packtests src/org/community/falcon/ScenePack.java tests/PackTest.java
+java -cp "build/packtests:$JSON_JAR" org.community.falcon.PackTest
+```

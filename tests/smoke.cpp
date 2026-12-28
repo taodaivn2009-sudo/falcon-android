@@ -10,7 +10,14 @@
       return 1;                                                                \
     }                                                                          \
   } while (0)
-int main() {
+int main(int argc, char **argv) {
+  std::int32_t pack[16]{};
+  if (argc > 1) {
+    FILE *input = fopen(argv[1], "rb");
+    if (!input || fread(pack, sizeof(pack), 1, input) != 1)
+      return 6;
+    fclose(input);
+  }
   setbuf(stdout, nullptr);
   for (int cycle = 0; cycle < 2; ++cycle) {
     int w = cycle ? 1280 : 640, h = cycle ? 720 : 360;
@@ -23,7 +30,8 @@ int main() {
     uint64_t day = 0;
     for (int i = 0; i < 24; ++i) {
       sky::render(i / 30.f, i / 200.f, i >= 12 ? 1.f : 0.f, i * .05f, 0, -.28f,
-                  cycle, i == 0 ? 8.f : (i % 2 ? 6.5f : 14.f));
+                  cycle, i == 0 ? 8.f : (i % 2 ? 6.5f : 14.f),
+                  argc > 1 ? pack : nullptr);
       AImage *image = nullptr;
       int status = -1;
       for (int t = 0; t < 100 && status; ++t) {

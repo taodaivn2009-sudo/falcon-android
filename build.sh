@@ -8,6 +8,7 @@ export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
 cc="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android28-clang++"
 mkdir -p build/lib/arm64-v8a build/classes build/assets
 cp LICENSE NOTICE build/assets/
+cp packs/*.json build/assets/
 glslangValidator -V shaders/sky.vert --vn vertex -o build/vertex.h
 glslangValidator -V shaders/sky.frag --vn fragment -o build/fragment.h
 "$cc" -std=c++20 -O2 -fPIC -shared -static-libstdc++ -Ibuild \
