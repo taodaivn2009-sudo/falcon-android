@@ -17,3 +17,6 @@ Falcon asset readers from the same Apache-2.0 revision:
 src/assets/{zip_archive,nbt}.cpp, src/platform/mapped_file.cpp and
 corresponding include/falcon headers. The Android port replaces stb
 decompression in both asset readers with bounded system zlib decoding.
+
+Also includes src/assets/resource_source.cpp and its header from the same
+Falcon revision. The Android NBT reader limits depth and allocation.

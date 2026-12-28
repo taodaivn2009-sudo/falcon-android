@@ -9,7 +9,7 @@
 namespace falcon {
 namespace {
 
-constexpr int kMaxDepth = 512;  // the game's own limit
+constexpr int kMaxDepth = 96;  // Android stack limit
 
 // Java's "modified UTF-8" differs from UTF-8 in two ways: U+0000 is the two bytes C0 80, and a
 // character above U+FFFF is written as its two UTF-16 surrogates, three bytes each.
@@ -85,6 +85,7 @@ public:
         std::memcpy(&out, &v, sizeof(out));
         return true;
     }
+    bool claim(std::size_t n) { if(n>budget_)return false; budget_-=n; return true; }
     bool string(std::string& out) {
         std::uint16_t length = 0;
         if (!raw(length) || remaining() < length) return false;
@@ -107,6 +108,7 @@ private:
     const unsigned char* data_;
     std::size_t size_;
     std::size_t pos_ = 0;
+    std::size_t budget_ = 24u << 20;
 };
 
 bool readPayload(Reader& in, NbtTag::Type type, NbtTag& out, int depth);
@@ -115,6 +117,7 @@ bool readPayload(Reader& in, NbtTag::Type type, NbtTag& out, int depth);
 bool readNumbers(Reader& in, std::size_t bytesPer, NbtTag& out) {
     std::int32_t count = 0;
     if (!in.i32(count) || count < 0 || in.remaining() / bytesPer < static_cast<std::size_t>(count)) return false;
+    if (!in.claim(std::size_t(count)*sizeof(std::int64_t))) return false;
     out.numbers.reserve(static_cast<std::size_t>(count));
     for (std::int32_t i = 0; i < count; ++i) {
         std::int64_t v = 0;
@@ -171,6 +174,7 @@ bool readPayload(Reader& in, NbtTag::Type type, NbtTag& out, int depth) {
             // Every element takes at least one byte except empty compounds' end tags, so this
             // keeps a corrupt count from reserving gigabytes.
             if (static_cast<std::size_t>(count) > in.remaining()) return false;
+            if (!in.claim(std::size_t(count)*sizeof(NbtTag))) return false;
             out.items.resize(static_cast<std::size_t>(count));
             for (NbtTag& item : out.items) {
                 if (!readPayload(in, static_cast<NbtTag::Type>(elementType), item, depth + 1)) return false;
@@ -184,6 +188,7 @@ bool readPayload(Reader& in, NbtTag::Type type, NbtTag& out, int depth) {
                 if (childType == 0) return true;  // End
                 std::string name;
                 if (!in.string(name)) return false;
+                if (!in.claim(2*(sizeof(NbtTag)+sizeof(std::string)))) return false;
                 NbtTag child;
                 if (!readPayload(in, static_cast<NbtTag::Type>(childType), child, depth + 1)) return false;
                 out.fields.emplace_back(std::move(name), std::move(child));

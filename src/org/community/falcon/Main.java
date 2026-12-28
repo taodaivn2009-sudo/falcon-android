@@ -171,7 +171,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         menu.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
             new int[]{0xf40a0e20,0x990e1127,0x000c142a}));
         root.addView(menu);
-        TextView badge=label("ANDROID    /    COMMUNITY   0.8.5",12,0xffffbc80);
+        TextView badge=label("ANDROID    /    COMMUNITY   0.8.6",12,0xffffbc80);
         badge.setLetterSpacing(.16f);
         badge.setTypeface(Typeface.DEFAULT_BOLD);
         put(menu,badge,0);
@@ -284,6 +284,8 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
                 showScene(true);
             }).show();
     }
+    private static native int probeResources(String path);
+    private static native byte[] worldInfo(byte[] bytes);
     private static native byte[] nativeMetadata(String file);
     private static final java.util.concurrent.atomic.AtomicBoolean importing=new java.util.concurrent.atomic.AtomicBoolean();
     private void dataMenu(){
@@ -299,8 +301,60 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
                         .setMessage(i==0?"Chọn client 26.4.jar tối đa 128 MiB. Bộ dữ liệu mới sẽ thiếu kho ngoài JAR.":"ZIP tối đa 1,5 GiB. Đặt versions/26.4, assets/indexes và assets/objects ở gốc ZIP. Chỉ cần tệp của bản 26.4. Không thêm tài khoản hoặc thế giới.")
                         .setPositiveButton("Chọn tệp",(b,j)->pickFile(85+i)).setNegativeButton("Hủy",null).show())
                 .setNegativeButton("Đóng",null).show())
-            .setNeutralButton("Xem JAR",(d,w)->pickFile(28))
+            .setNeutralButton("Kiểm tra…",(d,w)->new AlertDialog.Builder(this)
+                .setTitle("Kiểm tra dữ liệu")
+                .setItems(new String[]{"Quét bộ đang cài","Đọc thế giới · level.dat","Xem phiên bản JAR"},(a,i)->{
+                    if(i==0)inspect(null);else pickFile(i==1?87:28);
+                }).setNegativeButton("Đóng",null).show())
             .setNegativeButton("Đóng",null).show();
+    }
+    private void inspect(android.net.Uri uri){
+        if(uri!=null&&!"content".equals(uri.getScheme()))return;
+        if(!importing.compareAndSet(false,true)){
+            Toast.makeText(this,"Đang xử lý dữ liệu",Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String title=uri==null?"Kiểm tra bộ đang cài":"Thông tin level.dat";
+        AlertDialog busy=new AlertDialog.Builder(this).setTitle(title)
+            .setMessage("Đang đọc…").setCancelable(false).setNegativeButton("Hủy",null).show();
+        Thread worker=new Thread(()->{
+            String result;
+            try{
+                System.loadLibrary("falcon");
+                if(uri==null){
+                    LocalInstall data=new LocalInstall(getFilesDir(),null,msg->runOnUiThread(()->{
+                        if(busy.isShowing())busy.setMessage(msg);
+                    }));
+                    result=data.inspect(Main::probeResources)+"\n\nChỉ kiểm tra tệp. Chưa có phiên chơi.";
+                }else{
+                    try(java.io.InputStream in=getContentResolver().openInputStream(uri)){
+                        java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();
+                        byte[] block=new byte[32768];
+                        int n;
+                        while((n=in.read(block))!=-1){
+                            if(Thread.currentThread().isInterrupted())throw new java.io.InterruptedIOException("Đã hủy");
+                            if(out.size()+n>8<<20)throw new java.io.IOException("Tệp vượt 8 MiB");
+                            out.write(block,0,n);
+                        }
+                        byte[] info=worldInfo(out.toByteArray());
+                        if(info==null)throw new java.io.IOException("Không đọc được level.dat Java dạng NBT hoặc GZIP.");
+                        result=new String(info,"UTF-8")+"\n\nChỉ đọc thông tin. Tệp gốc được giữ nguyên.";
+                    }
+                }
+            }catch(Exception|LinkageError|StackOverflowError e){
+                result=e instanceof java.io.IOException?e.getMessage():"Không đọc được dữ liệu.";
+            }finally{importing.set(false);}
+            String report=Thread.currentThread().isInterrupted()?"Đã hủy":result;
+            runOnUiThread(()->{
+                if(isDestroyed()||isFinishing())return;
+                busy.dismiss();
+                new AlertDialog.Builder(this).setTitle(title).setMessage(report).setPositiveButton("Đóng",null).show();
+            });
+        },"Falcon inspect");
+        busy.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v->{
+            worker.interrupt();v.setEnabled(false);busy.setMessage("Đang hủy…");
+        });
+        worker.start();
     }
     private void importData(android.net.Uri uri,boolean full){
         if(!"content".equals(uri.getScheme()))return;
@@ -346,6 +400,10 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         super.onActivityResult(request,result,data);
         if(request==PackLibrary.PICK){
             if(result==RESULT_OK&&data!=null)library.read(data.getData());
+            return;
+        }
+        if(request==87&&result==RESULT_OK&&data!=null&&data.getData()!=null){
+            inspect(data.getData());
             return;
         }
         if((request==85||request==86)&&result==RESULT_OK&&data!=null&&data.getData()!=null){
@@ -430,7 +488,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
                 .setMessage(error.getMessage()).setPositiveButton("Đóng",null).show();
             return;
         }
-        StringBuilder report=new StringBuilder("Falcon Android 0.8.5 · arm64-v8a\n");
+        StringBuilder report=new StringBuilder("Falcon Android 0.8.6 · arm64-v8a\n");
         report.append(Build.MODEL).append(" · Android ").append(Build.VERSION.RELEASE).append("\n");
         long rss=residentBytes();
         if(rss>0)report.append("RAM thường trú (RSS) · ").append(rss/1048576).append(" MiB\n");
@@ -450,7 +508,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
             .setPositiveButton("Đóng",null).show();
     }
     private void about() {
-        new AlertDialog.Builder(this).setTitle("Falcon Android   /   0.8.5")
+        new AlertDialog.Builder(this).setTitle("Falcon Android   /   0.8.6")
             .setMessage("Bản thử đồ họa Vulkan cho Android ARM64. Dùng cần ảo để bay và vuốt màn hình để nhìn quanh. Nút FPS đổi giới hạn tốc độ khung hình.\n\nChưa hỗ trợ mở thế giới hoặc kết nối máy chủ.\n\nMã nguồn Apache 2.0 · Dựa trên itarqos5/Falcon.\n"+gpu)
             .setPositiveButton("Đóng",null)
             .setNegativeButton("Kiểm tra ARM64",(d,w)->runChecks())

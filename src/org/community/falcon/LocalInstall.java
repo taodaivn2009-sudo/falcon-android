@@ -140,6 +140,54 @@ final class LocalInstall {
         Files.write(new File(dest,"asset-index.json").toPath(),index);
         return list.length();
     }
+    interface Probe { int open(String path); }
+
+    // Keep the read lock until the last file is closed, even during replacement.
+    String inspect(Probe probe)throws Exception{
+        synchronized(LocalInstall.class){
+            File dir=current();
+            require(dir!=null,"Chưa nhập dữ liệu. Chọn Nhập để thêm JAR hoặc ZIP.");
+            JSONObject v=json(Files.readAllBytes(new File(dir,"version.json").toPath()));
+            require(ID.equals(v.getString("id"))&&v.getInt("protocol_version")==777,"Phiên bản không khớp");
+            int mask=probe.open(dir.getAbsolutePath());
+            require(mask>=0,"Falcon không đọc được thư mục tài nguyên");
+            StringBuilder report=new StringBuilder("26.4 · Giao thức 777 · DataVersion "+v.getInt("world_version"));
+            String[] names={"Ngôn ngữ Anh","Ngôn ngữ Việt","Danh mục âm thanh"};
+            for(int i=0;i<names.length;i++)report.append((mask&(1<<i))==0?"\n–  ":"\n✓  ").append(names[i]);
+            File index=new File(dir,"asset-index.json");
+            if(index.isFile()){
+                require(index.length()<=8<<20,"Danh mục quá lớn");
+                JSONObject items=json(Files.readAllBytes(index.toPath())).getJSONObject("objects");
+                Iterator<String> keys=items.keys();
+                int failed=0,count=0;
+                String first="";
+                MessageDigest digest=MessageDigest.getInstance("SHA-1");
+                while(keys.hasNext()){
+                    String key=keys.next();
+                    safe(key);
+                    File file=new File(dir,"assets/"+key);
+                    JSONObject spec=items.getJSONObject(key);
+                    digest.reset();
+                    try{
+                        require(file.length()==spec.getLong("size"),"Sai kích thước");
+                        try(InputStream in=new FileInputStream(file)){
+                            int n;
+                            while((n=in.read(buf))!=-1)digest.update(buf,0,n);
+                        }
+                        verify(digest.digest(),file.length(),spec);
+                    }catch(IOException error){if(failed++==0)first=key;}
+                    if(++count%250==0)progress.show("Đã đọc "+count+"/"+items.length()+" mục");
+                    if(Thread.currentThread().isInterrupted())throw new InterruptedIOException("Đã hủy");
+                }
+                report.append("\nKho ngoài JAR · ").append(count-failed).append("/").append(count).append(" mục khớp");
+                if(failed>0)report.append("\nLỗi đầu tiên · ").append(first);
+            }else report.append("\nChưa có kho ngoài JAR");
+            File data=new File(dir,"data/minecraft");
+            String[] entries=data.list();
+            report.append(entries!=null&&entries.length>0?"\n✓  Có data/minecraft":"\n–  Thiếu data/minecraft");
+            return report.toString();
+        }
+    }
     String install(InputStream in,boolean bundle)throws Exception{
         synchronized(LocalInstall.class){
             require(root.isDirectory()||root.mkdirs(),"Không tạo được kho dữ liệu");
