@@ -110,11 +110,13 @@ bool ensureSwapchain() {
     VkPresentModeKHR mode = VK_PRESENT_MODE_FIFO_KHR;  // (always there: waits for the display)
     if (!g_swap.vsync) mode = has(VK_PRESENT_MODE_IMMEDIATE_KHR) ? VK_PRESENT_MODE_IMMEDIATE_KHR : (has(VK_PRESENT_MODE_MAILBOX_KHR) ? VK_PRESENT_MODE_MAILBOX_KHR : VK_PRESENT_MODE_FIFO_KHR);
 
-    VkExtent2D extent = caps.currentExtent;
-    if (extent.width == 0xFFFFFFFFu) {
-        extent.width = std::clamp(fw, caps.minImageExtent.width, caps.maxImageExtent.width);
-        extent.height = std::clamp(fh, caps.minImageExtent.height, caps.maxImageExtent.height);
-    }
+    // SurfaceView supplies the logical size, including the render-scale cap.
+    // Android handles presentation rotation. The blit only flips the Y axis.
+    if (!(caps.supportedTransforms & VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR))
+        throw std::runtime_error("Vulkan: surface cannot present unrotated images");
+    const VkExtent2D extent{
+        std::clamp(fw, caps.minImageExtent.width, caps.maxImageExtent.width),
+        std::clamp(fh, caps.minImageExtent.height, caps.maxImageExtent.height)};
     if (extent.width == 0 || extent.height == 0) return false;
     std::uint32_t imageCount = std::max(caps.minImageCount, 3u);
     if (caps.maxImageCount != 0) imageCount = std::min(imageCount, caps.maxImageCount);
@@ -138,7 +140,7 @@ bool ensureSwapchain() {
     info.imageArrayLayers = 1;
     info.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
     info.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
-    info.preTransform = caps.currentTransform;
+    info.preTransform = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;
     info.compositeAlpha = alpha;
     info.presentMode = mode;
     info.clipped = VK_TRUE;
@@ -265,7 +267,6 @@ void presentBackbuffer() {
             const VkResult r = api::vkAcquireNextImageKHR(c.device, g_swap.handle, UINT64_MAX, f.acquired, VK_NULL_HANDLE, &index);
             if (r == VK_SUCCESS || r == VK_SUBOPTIMAL_KHR) {
                 shown = true;
-                if (r == VK_SUBOPTIMAL_KHR) g_swap.dirty = true;
             } else if (r == VK_ERROR_OUT_OF_DATE_KHR) {
                 g_swap.dirty = true;
             } else {
@@ -305,8 +306,10 @@ void presentBackbuffer() {
     pi.pSwapchains = &g_swap.handle;
     pi.pImageIndices = &index;
     const VkResult r = api::vkQueuePresentKHR(c.queue, &pi);
-    if (r == VK_ERROR_OUT_OF_DATE_KHR || r == VK_SUBOPTIMAL_KHR) g_swap.dirty = true;
-    else if (r != VK_SUCCESS) check(r, "vkQueuePresentKHR");
+    // Android can report SUBOPTIMAL on every landscape frame when the
+    // compositor rotates it. Resize and OUT_OF_DATE still rebuild the chain.
+    if (r == VK_ERROR_OUT_OF_DATE_KHR) g_swap.dirty = true;
+    else if (r != VK_SUCCESS && r != VK_SUBOPTIMAL_KHR) check(r, "vkQueuePresentKHR");
     advanceFrame();
 }
 

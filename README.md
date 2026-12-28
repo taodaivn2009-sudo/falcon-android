@@ -2,7 +2,7 @@
 
 Bản chuyển thử nghiệm phần đồ họa Vulkan của [Falcon](https://github.com/itarqos5/Falcon) sang Android ARM64. Mã nguồn mở miễn phí theo Apache 2.0. Dự án độc lập do cộng đồng phát triển.
 
-**0.6.0 · Graphics preview** renders an original mountain landscape. Use the virtual stick to fly over the islands and swipe to look around, switch between daylight and night, pause the animation or select a 30/60 FPS cap. The counter measures the preview render loop. No accounts, network permissions or game assets. There is no survival gameplay, game launcher or multiplayer in this build.
+**0.6.1 · Graphics preview** renders an original mountain landscape. Use the virtual stick to fly over the islands and swipe to look around, switch between daylight and night, pause the animation or select a 30/60 FPS cap. The counter measures the preview render loop. No accounts, network permissions or game assets. There is no survival gameplay, game launcher or multiplayer in this build.
 
 ## Requirements
 
@@ -75,3 +75,9 @@ On Linux x86-64 with Android NDK 27.2.12479018, set ANDROID_NDK_HOME and run `to
 The `shaders` and `log-test` executables are separate upstream tests. The shader test targets API 28. The standalone log test receives the allocator portability patch after the unmodified inventory and targets API 35 for native backtraces. This does not change the APK minimum API 28. Run each in a private writable Android directory with TMPDIR set to a fresh subdirectory. The shader test reads SPIR-V metadata without rendering. The Android APK and its own smoke tests build separately with `build.sh`.
 
 [Xem kết quả kiểm tra ARM64 bản 0.6.0](docs/arm64-0.6.0.md)
+
+## Landscape presentation (0.6.1)
+
+The menu and flight scene produce upright Android window coordinates. Their swapchain uses the SurfaceView buffer size and identity pre-transform so Android handles screen rotation. Rebuild on resize or an out-of-date swapchain. A persistent suboptimal status alone does not trigger recreation.
+
+Run `build/orientation` alongside the ARM64 smoke test. It injects four simulated transform hints, checks the actual swapchain parameters and compares GPU readbacks of both scenes at 1280×590. It also checks that a suboptimal presentation does not cause repeated recreation. For display QA, launch in both landscape orientations, rotate while flying and verify the horizon, sun and terrain orientation against the Android controls.
