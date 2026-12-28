@@ -12,6 +12,7 @@ final class FlightPad extends View {
     private final Paint brush=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final SharedPreferences prefs;
     private float cx,cy,r,lastX,lastY;
+    float sensitivity=1;
     private int move=-1,look=-1;
     volatile float strafe,forward,yaw,pitch=-.28f;
 
@@ -83,8 +84,8 @@ final class FlightPad extends View {
                 strafe=(x-cx)*scale;forward=(cy-y)*scale;invalidate();
             }
             if(e.getPointerId(i)==look){
-                yaw+=(x-lastX)*2.1f/getHeight();
-                pitch=Math.max(-1.42f,Math.min(.8f,pitch+(lastY-y)*2.1f/getHeight()));
+                yaw+=(x-lastX)*2.1f*sensitivity/getHeight();
+                pitch=Math.max(-1.42f,Math.min(.8f,pitch+(lastY-y)*2.1f*sensitivity/getHeight()));
                 lastX=x;lastY=y;
             }
         }

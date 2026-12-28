@@ -20,12 +20,16 @@ vec3 islands(vec2 uv) {
     vec3 sun=normalize(vec3(.56,.18,.9));
     float d=length(ray-sun);
     sky+=vec3(1,.86,.58)*(.24*exp(-d*7.)+1.-smoothstep(.078,.081,d));
-    if(ray.y>=0.)return sky;
-    vec2 cell=floor(origin.xz);
+    // Maximum column height is floor(1.45 + 1.72*2.5 + .68) = 6.
+    // Start just above that plane and skip rays fully obscured by fog.
+    if(ray.y>=-1.99/41.)return sky;
+    float enter=-1.99/ray.y;
+    vec2 start=origin.xz+ray.xz*enter;
+    vec2 cell=floor(start);
     vec2 inv=1./max(abs(ray.xz),vec2(.000001));
     vec2 delta=sign(ray.xz);
-    vec2 edge=mix(fract(origin.xz),1.-fract(origin.xz),step(vec2(0),ray.xz))*inv;
-    float enter=0., shade=1.;
+    vec2 edge=enter+mix(fract(start),1.-fract(start),step(vec2(0),ray.xz))*inv;
+    float shade=1.;
     for(int k=0;k<64;k++){
         float h=max(0.,elevation(cell));
         float top=(h-origin.y)/ray.y;

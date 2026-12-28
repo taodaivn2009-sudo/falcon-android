@@ -25,3 +25,4 @@ jobs:
           path: |
             build/falcon-unsigned.apk
             build/smoke
+            build/bench

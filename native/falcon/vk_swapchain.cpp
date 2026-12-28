@@ -206,7 +206,6 @@ void fullBarrier(VkCommandBuffer cmd) {
 }
 
 void ensureBackbuffer() {
-    Core& c = core();
     Backbuffer& bb = g_backbuffer;
     std::uint32_t w = 0, h = 0;
     framebufferSize(w, h);
@@ -230,11 +229,8 @@ void ensureBackbuffer() {
     info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
     info.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
     if (!createImage(info, bb.color)) throw std::runtime_error("Vulkan: no memory for the window's picture");
-    info.format = c.depthFormat;
-    info.usage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
-    if (!createImage(info, bb.depth)) throw std::runtime_error("Vulkan: no memory for the window's depth buffer");
+    // The Android preview uses a single fullscreen triangle without depth testing.
     bb.colorView = makeView(bb.color.image, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_ASPECT_COLOR_BIT);
-    bb.depthView = makeView(bb.depth.image, c.depthFormat, VK_IMAGE_ASPECT_DEPTH_BIT);
     bb.width = w;
     bb.height = h;
     bb.colorLayout = VK_IMAGE_LAYOUT_UNDEFINED;

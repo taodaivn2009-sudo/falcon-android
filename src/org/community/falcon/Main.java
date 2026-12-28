@@ -17,7 +17,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
     private Handler render;
     private SurfaceView surface;
     private LinearLayout menu, controls;
-    private TextView device, fps, play, toggle, mode, rate;
+    private TextView aboutButton, device, fps, play, toggle, mode, rate;
     private volatile float night;
     private volatile boolean paused;
     private volatile int cap;
@@ -26,6 +26,60 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
     private int generation;
     private String gpu = "";
     private FlightPad pad;
+    private int quality;
+    private volatile boolean smooth;
+    // Render-thread state survives activity pauses and surface replacements.
+    private float x,z,time,yaw,pitch=-.28f;
+    private final int[] widths={640,960,1280};
+    private void resizeSurface(){
+        int w=surface.getWidth(),h=surface.getHeight();
+        if(w<=0||h<=0)return;
+        float scale=Math.min(1f,Math.min((float)widths[quality]/w,widths[quality]*.5625f/h));
+        surface.getHolder().setFixedSize(Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale)));
+    }
+    private void settings(){
+        LinearLayout box=new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20),dp(12),dp(20),dp(12));
+        String[] sizes={"640 × 360","960 × 540","1280 × 720"};
+        final int[] chosen={quality};
+        TextView size=button("Tối đa  "+sizes[quality],false,v->{});
+        size.setOnClickListener(v->{
+            chosen[0]=(chosen[0]+1)%sizes.length;
+            size.setText("Tối đa  "+sizes[chosen[0]]);
+        });
+        put(box,size,0);
+        TextView desc=label("",15,Color.WHITE);
+        put(box,desc,12);
+        SeekBar speed=new SeekBar(this);
+        speed.setMax(150);
+        speed.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(SeekBar b,int p,boolean user){
+                desc.setText("Độ nhạy camera  "+(50+p)+"%");
+            }
+            public void onStartTrackingTouch(SeekBar b){}
+            public void onStopTrackingTouch(SeekBar b){}
+        });
+        speed.setProgress(Math.round(100*pad.sensitivity)-50);
+        desc.setText("Độ nhạy camera  "+(50+speed.getProgress())+"%");
+        box.addView(speed,new LinearLayout.LayoutParams(-1,dp(42)));
+        CheckBox glide=new CheckBox(this);
+        glide.setText("Làm mượt góc nhìn");
+        glide.setChecked(smooth);
+        put(box,glide,0);
+        ScrollView scroll=new ScrollView(this);
+        scroll.addView(box);
+        new AlertDialog.Builder(this).setTitle("Đồ họa và camera").setView(scroll)
+            .setNegativeButton("Hủy",null)
+            .setPositiveButton("Lưu",(d,w)->{
+                quality=chosen[0];
+                smooth=glide.isChecked();
+                pad.sensitivity=(50+speed.getProgress())*.01f;
+                getPreferences(0).edit().putInt("quality",quality).putBoolean("smooth",smooth)
+                    .putFloat("sensitivity",pad.sensitivity).apply();
+                resizeSurface();
+            }).show();
+    }
 
     private int dp(int d) { return Math.round(getResources().getDisplayMetrics().density*d); }
     private TextView label(String s, int size, int color) {
@@ -83,15 +137,12 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         root.setBackgroundColor(0xff101428);
         surface=new SurfaceView(this);
         surface.getHolder().addCallback(this);
-        surface.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
-            int w=r-l,h=b-t;
-            if(w>0&&h>0){
-                float scale=Math.min(1f,Math.min(1280f/w,720f/h));
-                surface.getHolder().setFixedSize(Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale)));
-            }
-        });
+        quality=getPreferences(0).getInt("quality",2);
+        smooth=getPreferences(0).getBoolean("smooth",true);
+        surface.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->resizeSurface());
         root.addView(surface);
         pad=new FlightPad(this,getPreferences(0));
+        pad.sensitivity=getPreferences(0).getFloat("sensitivity",1f);
         root.addView(pad);
         menu=new LinearLayout(this);
         menu.setOrientation(LinearLayout.VERTICAL);
@@ -100,7 +151,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         menu.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
             new int[]{0xf40a0e20,0x990e1127,0x000c142a}));
         root.addView(menu);
-        TextView badge=label("ANDROID    /    COMMUNITY   0.2",12,0xffffbc80);
+        TextView badge=label("ANDROID    /    COMMUNITY   0.3",12,0xffffbc80);
         badge.setLetterSpacing(.16f);
         badge.setTypeface(Typeface.DEFAULT_BOLD);
         put(menu,badge,0);
@@ -126,7 +177,9 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         });
         put(row,rate,0);
         put(row,button("Cần ảo",false,v->layoutDialog()),10);
-        put(row,button("Giới thiệu",false,v->about()),10);
+        put(row,button("Cài đặt",false,v->settings()),10);
+        aboutButton=button("Giới thiệu",false,v->about());
+        anchor(root,aboutButton,Gravity.BOTTOM|Gravity.RIGHT,32,14);
         put(menu,row,10);
         controls=new LinearLayout(this);
         put(controls,button("‹   Menu",false,v->showScene(false)),0);
@@ -137,7 +190,11 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         });
         put(controls,mode,8);
         toggle=button("Tạm dừng",false,v->{
+            pad.release();
             paused=!paused;
+            pad.setVisibility(paused?View.INVISIBLE:View.VISIBLE);
+            mode.setEnabled(!paused);
+            fps.setVisibility(paused?View.GONE:View.VISIBLE);
             toggle.setText(paused?"Tiếp tục":"Tạm dừng");
         });
         put(controls,toggle,8);
@@ -194,7 +251,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         }).start();
     }
     private void about() {
-        new AlertDialog.Builder(this).setTitle("Falcon Android   /   0.2.0")
+        new AlertDialog.Builder(this).setTitle("Falcon Android   /   0.3.0")
             .setMessage("Bản thử đồ họa Vulkan cho Android ARM64. Dùng cần ảo để bay và vuốt màn hình để nhìn quanh. Nút FPS đổi giới hạn tốc độ khung hình.\n\nChưa hỗ trợ mở thế giới hoặc kết nối máy chủ.\n\nMã nguồn Apache 2.0 · Dựa trên itarqos5/Falcon.\n"+gpu)
             .setPositiveButton("Đóng",null)
             .setNeutralButton("Mã nguồn",(d,w)->{
@@ -208,12 +265,13 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
     private void showScene(boolean show) {
         pad.release();
         pad.setVisibility(show?View.VISIBLE:View.GONE);
+        aboutButton.setVisibility(show?View.GONE:View.VISIBLE);
         exploring=show;
         menu.setVisibility(show?View.GONE:View.VISIBLE);
         controls.setVisibility(show?View.VISIBLE:View.GONE);
         fps.setVisibility(show?View.VISIBLE:View.GONE);
         if(show) Toast.makeText(this,"Cần ảo để bay · Vuốt để nhìn quanh",Toast.LENGTH_SHORT).show();
-        else {paused=false;toggle.setText("Tạm dừng");}
+        else {mode.setEnabled(true);paused=false;toggle.setText("Tạm dừng");}
     }
     @Override public void onBackPressed(){
         if(exploring)showScene(false); else super.onBackPressed();
@@ -226,7 +284,8 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         boolean loaded;
         long last, since;
         int count;
-        float time, lighting=night,x,z;
+        float lighting=night;
+        boolean drewPause;
         Loop(Surface s,int id){this.id=id;target=s;}
         @Override public void run(){
             long now=SystemClock.elapsedRealtimeNanos();
@@ -243,11 +302,22 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
                     });
                     since=last=now;
                 }
-                float dt=paused?0:Math.min(.1f,(now-last)*1e-9f);
+                boolean frozen=paused;
+                if(frozen && drewPause){
+                    since=last=now;
+                    count=0;
+                    render.postDelayed(this,80);
+                    return;
+                }
+                drewPause=frozen;
+                float dt=frozen?0:Math.min(.1f,(now-last)*1e-9f);
                 time+=dt;
                 boolean world=exploring;
-                float yaw=world?pad.yaw:0;
+
                 if(world){
+                    float blend=smooth?1-(float)Math.exp(-dt*22):1;
+                    yaw+=(pad.yaw-yaw)*blend;
+                    pitch+=(pad.pitch-pitch)*blend;
                     float step=dt*6;
                     float c=(float)Math.cos(yaw),s=(float)Math.sin(yaw);
                     x+=step*(pad.strafe*c+pad.forward*s);
@@ -255,14 +325,14 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
                 }
                 last=now;
                 lighting+=(night-lighting)*.14f;
-                frame(time,yaw,lighting,x,z,pad.pitch,world);
+                frame(time,world?yaw:0,lighting,x,z,pitch,world);
                 count++;
                 if(now-since>=1000000000L){
                     String value=Math.round(count*1e9/(now-since))+" FPS";
                     runOnUiThread(()->{if(id==generation)fps.setText(value);});
                     count=0;since=now;
                 }
-                long delay=1000000000L/cap-(SystemClock.elapsedRealtimeNanos()-now);
+                long delay=1000000000L/(world?cap:Math.min(30,cap))-(SystemClock.elapsedRealtimeNanos()-now);
                 render.postDelayed(this,Math.max(0,(delay+500000)/1000000));
             } catch(RuntimeException|LinkageError error){
                 runOnUiThread(()->{
