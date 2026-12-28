@@ -1,0 +1,25 @@
+name: Falcon upstream ARM64 checks
+on:
+  workflow_dispatch:
+  push:
+    paths: ['tools/arm64-check.sh', 'tools/headers.sha256', 'tools/memory.patch', '.github/workflows/compatibility.yml']
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile selected unmodified upstream files and independent tests
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018"
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
+          tools/arm64-check.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: upstream-arm64
+          path: build/arm64-check/out/
