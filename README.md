@@ -2,7 +2,7 @@
 
 Bản chuyển thử nghiệm phần đồ họa Vulkan của [Falcon](https://github.com/itarqos5/Falcon) sang Android ARM64. Mã nguồn mở miễn phí theo Apache 2.0. Dự án độc lập do cộng đồng phát triển.
 
-**0.5.0 · Graphics preview** renders an original mountain landscape. Use the virtual stick to fly over the islands and swipe to look around, switch between daylight and night, pause the animation or select a 30/60 FPS cap. The counter measures the preview render loop. No accounts, network permissions or game assets. There is no survival gameplay, game launcher or multiplayer in this build.
+**0.6.0 · Graphics preview** renders an original mountain landscape. Use the virtual stick to fly over the islands and swipe to look around, switch between daylight and night, pause the animation or select a 30/60 FPS cap. The counter measures the preview render loop. No accounts, network permissions or game assets. There is no survival gameplay, game launcher or multiplayer in this build.
 
 ## Requirements
 
@@ -63,3 +63,13 @@ mkdir -p build/packtests
 javac -encoding UTF-8 -cp "$JSON_JAR" -d build/packtests src/org/community/falcon/ScenePack.java tests/PackTest.java
 java -cp "build/packtests:$JSON_JAR" org.community.falcon.PackTest
 ```
+
+## ARM64 (0.6)
+
+Mở **Giới thiệu → Kiểm tra ARM64**. Ứng dụng kiểm tra phép biến đổi và góc quay, UTF-8, cấu hình trong bộ nhớ, mã tài nguyên và khả năng đọc SPIR-V. Nút **Sao chép** đưa kết quả cùng tên máy và thông tin GPU hiện có vào bộ nhớ tạm. Các bài thử sử dụng năm mô-đun C++ nguyên bản trong `native/upstream` và hai shader của bản thử. Các mô-đun này được tích hợp để chẩn đoán. Kết quả 5/5 chưa xác nhận khả năng mở thế giới hay kết nối máy chủ.
+
+### Reproducing the wider build check
+
+On Linux x86-64 with Android NDK 27.2.12479018, set ANDROID_NDK_HOME and run `tools/arm64-check.sh`, or start the **Falcon upstream ARM64 checks** workflow. The script fetches the pinned source and verifies hashes. It compiles selected translation units independently for API 28. See `build/arm64-check/out/units.txt` for each result, even on a green CI run. This inventory includes the base, Vulkan, UI, audio, render, packs and top-level client sources. It excludes the full gameplay tree, launcher, generated icon, wasm3 runtime dependency and final desktop linking. GLFW headers alone do not supply a working Android window backend.
+
+The `shaders` and `log-test` executables are separate upstream tests. Only the latter receives the allocator portability patch after the unmodified inventory. Run each in a private writable Android directory with TMPDIR set to a fresh subdirectory. The shader test reads SPIR-V metadata without rendering. The Android APK and its own smoke tests build separately with `build.sh`.

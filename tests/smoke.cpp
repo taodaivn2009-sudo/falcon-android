@@ -10,6 +10,7 @@
       return 1;                                                                \
     }                                                                          \
   } while (0)
+extern "C" int falcon_component_checks();
 int main(int argc, char **argv) {
   std::int32_t pack[16]{};
   if (argc > 1) {
@@ -19,6 +20,9 @@ int main(int argc, char **argv) {
     fclose(input);
   }
   setbuf(stdout, nullptr);
+  const int checks = falcon_component_checks();
+  printf("Falcon component checks: 0x%x (expected 0x1f)\n", checks);
+  if (checks != 31) return 7;
   for (int cycle = 0; cycle < 2; ++cycle) {
     int w = cycle ? 1280 : 640, h = cycle ? 720 : 360;
     AImageReader *reader;

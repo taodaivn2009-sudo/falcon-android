@@ -12,6 +12,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
     private static native String start(Surface surface);
     private static native void frame(float time, float pan, float night,float x,float z,float pitch,boolean world,float altitude,int[] materials);
     private static native void stop();
+    private static native int checkComponents();
 
     private final HandlerThread thread = new HandlerThread("Falcon Vulkan");
     private Handler render;
@@ -165,7 +166,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         menu.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
             new int[]{0xf40a0e20,0x990e1127,0x000c142a}));
         root.addView(menu);
-        TextView badge=label("ANDROID    /    COMMUNITY   0.5",12,0xffffbc80);
+        TextView badge=label("ANDROID    /    COMMUNITY   0.6",12,0xffffbc80);
         badge.setLetterSpacing(.16f);
         badge.setTypeface(Typeface.DEFAULT_BOLD);
         put(menu,badge,0);
@@ -308,10 +309,40 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
             }
         }).start();
     }
+    private void runChecks(){
+        String[] names={"Phép biến đổi 2D và góc quay","Văn bản và đường dẫn UTF-8",
+            "Đọc và ghi cấu hình trong bộ nhớ","Định danh tài nguyên","Đọc hai shader SPIR-V của bản thử"};
+        int mask;
+        try {
+            System.loadLibrary("falcon");
+            mask=checkComponents();
+        } catch(LinkageError error){
+            new AlertDialog.Builder(this).setTitle("Không tải được thư viện ARM64")
+                .setMessage(error.getMessage()).setPositiveButton("Đóng",null).show();
+            return;
+        }
+        StringBuilder report=new StringBuilder("Falcon Android 0.6.0 · arm64-v8a\n");
+        report.append(Build.MODEL).append(" · Android ").append(Build.VERSION.RELEASE).append("\n");
+        if(!gpu.isEmpty())report.append(gpu).append("\n");
+        report.append("\n");
+        for(int i=0;i<names.length;i++){
+            report.append((mask&(1<<i))!=0?"✓  ":"✗  ").append(names[i]).append("\n");
+        }
+        report.append("\nChỉ kiểm tra 5 thành phần C++ trong APK. Chưa kiểm tra toàn bộ game.");
+        new AlertDialog.Builder(this)
+            .setTitle("Kiểm tra ARM64 · "+Integer.bitCount(mask)+"/5")
+            .setMessage(report.toString())
+            .setNeutralButton("Sao chép",(d,w)->{
+                android.content.ClipboardManager clipboard=getSystemService(android.content.ClipboardManager.class);
+                if(clipboard!=null)clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Falcon ARM64",report.toString()));
+            })
+            .setPositiveButton("Đóng",null).show();
+    }
     private void about() {
-        new AlertDialog.Builder(this).setTitle("Falcon Android   /   0.5.0")
+        new AlertDialog.Builder(this).setTitle("Falcon Android   /   0.6.0")
             .setMessage("Bản thử đồ họa Vulkan cho Android ARM64. Dùng cần ảo để bay và vuốt màn hình để nhìn quanh. Nút FPS đổi giới hạn tốc độ khung hình.\n\nChưa hỗ trợ mở thế giới hoặc kết nối máy chủ.\n\nMã nguồn Apache 2.0 · Dựa trên itarqos5/Falcon.\n"+gpu)
             .setPositiveButton("Đóng",null)
+            .setNegativeButton("Kiểm tra ARM64",(d,w)->runChecks())
             .setNeutralButton("Mã nguồn",(d,w)->{
                 try { startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
                     android.net.Uri.parse("https://github.com/taodaivn2009-sudo/falcon-android"))); }

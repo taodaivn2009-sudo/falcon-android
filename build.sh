@@ -11,9 +11,9 @@ cp LICENSE NOTICE build/assets/
 cp packs/*.json build/assets/
 glslangValidator -V shaders/sky.vert --vn vertex -o build/vertex.h
 glslangValidator -V shaders/sky.frag --vn fragment -o build/fragment.h
-"$cc" -std=c++20 -O2 -fPIC -shared -static-libstdc++ -Ibuild \
+"$cc" -std=c++20 -O2 -fPIC -shared -static-libstdc++ -Ibuild -Inative/upstream \
     -DVK_USE_PLATFORM_ANDROID_KHR -DVK_NO_PROTOTYPES \
-    native/*.cpp native/falcon/*.cpp -landroid -lvulkan \
+    native/*.cpp native/falcon/*.cpp native/upstream/*.cpp -landroid -lvulkan \
     -Wl,-z,max-page-size=16384,-soname,libfalcon.so,--no-undefined -s \
     -o build/lib/arm64-v8a/libfalcon.so
 "$cc" -std=c++20 tests/smoke.cpp -Lbuild/lib/arm64-v8a -lfalcon -lmediandk -static-libstdc++ -o build/smoke

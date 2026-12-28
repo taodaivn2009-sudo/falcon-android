@@ -4,3 +4,8 @@ licensed under Apache-2.0. Original revision 7df41e7cf7db014c9df53ad88a99277b744
 https://github.com/itarqos5/Falcon/tree/7df41e7cf7db014c9df53ad88a99277b74470c1e/src/vulkan
 The port uses Android's Vulkan loader and native window API in place of GLFW.
 Independent project. No affiliation with the upstream project, Mojang or Microsoft.
+
+native/upstream contains unmodified C++ modules from that revision.
+The original paths are src/util/{math,options_file,text_util}.cpp,
+src/assets/resource_location.cpp, their headers under include/falcon,
+and src/vulkan/spirv_reflect.{cpp,hpp}. These are licensed under Apache-2.0.
