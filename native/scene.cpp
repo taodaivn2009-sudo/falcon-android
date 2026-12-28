@@ -14,8 +14,9 @@ struct Params {
   float width, height, time, pan, night, x, z, pitch, world, altitude;
   std::int32_t materials[16];
   std::int32_t custom;
+  float gx, gy, gz;
 };
-static_assert(sizeof(Params) == 108);
+static_assert(sizeof(Params) == 120);
 void check(VkResult value, const char *label) {
   if (value != VK_SUCCESS)
     throw std::runtime_error(std::string(label) + " / " +
@@ -98,7 +99,8 @@ std::string open(ANativeWindow *window) {
   return core().deviceName + "  /  Vulkan " + core().versionText;
 }
 void render(float time, float pan, float night, float x, float z, float pitch,
-            float world, float altitude, const std::int32_t *pack) {
+            float world, float altitude, const std::int32_t *pack, float gx,
+            float gy, float gz) {
   ensureBackbuffer();
   auto &bb = backbuffer();
   auto cb = cmd();
@@ -117,6 +119,9 @@ void render(float time, float pan, float night, float x, float z, float pitch,
   ri.pColorAttachments = &color;
   Params p{float(bb.width), float(bb.height), time, pan, night, x, z, pitch,
            world,           altitude};
+  p.gx = gx;
+  p.gy = gy;
+  p.gz = gz;
   if (pack) {
     std::copy_n(pack, 16, p.materials);
     p.custom = 1;

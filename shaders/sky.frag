@@ -1,5 +1,5 @@
 #version 450
-layout(push_constant) uniform State {vec2 size; float time; float pan; float night; float x; float z; float pitch; float world; float altitude; uint materials[16]; uint custom;} scene;
+layout(push_constant) uniform State {vec2 size; float time; float pan; float night; float x; float z; float pitch; float world; float altitude; uint materials[16]; uint custom; float gx; float gy; float gz;} scene;
 layout(location=0) out vec4 pixel;
 vec3 paint(int index,vec3 fallback){
     if(scene.custom==0u)return fallback;
@@ -24,6 +24,19 @@ vec3 islands(vec2 uv) {
     vec3 ray=normalize(forward*(cos(b)-q.y*sin(b))+vec3(0,sin(b)+q.y*cos(b),0)
                     +q.x*vec3(cos(a),0,-sin(a)));
     vec3 origin=vec3(scene.x,scene.altitude,scene.z);
+    // The course sits entirely above the highest island.
+    if(scene.gy>0. && abs(ray.z)>.0001){
+        float travel=(scene.gz-origin.z)/ray.z;
+        if(travel>0.){
+            vec2 local=origin.xy+travel*ray.xy-vec2(scene.gx,scene.gy);
+            float rim=abs(length(local)-2.25);
+            if(rim<.24){
+                float bands=step(.18,fract(atan(local.y,local.x)*1.91-scene.time*.32));
+                vec3 tint=mix(vec3(1.,.42,.05),vec3(.02,.85,.83),bands);
+                return mix(tint,vec3(1.,1.,.82),1.-smoothstep(.03,.12,rim));
+            }
+        }
+    }
     float n=scene.night;
     vec3 mist=mix(paint(1,vec3(1.,.74,.55)),vec3(.22,.31,.56),n);
     vec3 sky=mix(mist,mix(paint(0,vec3(.21,.45,.67)),vec3(.025,.04,.14),n),smoothstep(0.,.58,ray.y));

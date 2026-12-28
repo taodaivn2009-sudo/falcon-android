@@ -6,6 +6,7 @@ namespace sky {
 std::string open(ANativeWindow *);
 void render(float time, float pan, float night, float x = 0, float z = 0,
             float pitch = -0.28f, float world = 0, float altitude = 8,
-            const std::int32_t *pack = nullptr);
+            const std::int32_t *pack = nullptr, float gx = 0, float gy = 0,
+            float gz = 0);
 void close();
 } // namespace sky

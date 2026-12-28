@@ -64,11 +64,15 @@ int main(int argc, char **argv) {
     ANativeWindow *window;
     CHECK(AImageReader_getWindow(reader, &window));
     printf("%s / %dx%d\n", sky::open(window).c_str(), w, h);
-    uint64_t day = 0;
+    uint64_t day = 0, baseline = 0;
     for (int i = 0; i < 24; ++i) {
-      sky::render(i / 30.f, i / 200.f, i >= 12 ? 1.f : 0.f, i * .05f, 0, -.28f,
-                  cycle, i == 0 ? 8.f : (i % 2 ? 6.5f : 14.f),
-                  argc > 1 ? pack : nullptr);
+      if (i == 1 || i == 2)
+        sky::render(0, 0, 0, 0, 0, 0, 1, 10, argc > 1 ? pack : nullptr, 0,
+                    i == 2 ? 10 : 0, 15);
+      else
+        sky::render(i / 30.f, i / 200.f, i >= 12 ? 1.f : 0.f, i * .05f, 0,
+                    -.28f, cycle, i == 0 ? 8.f : (i % 2 ? 6.5f : 14.f),
+                    argc > 1 ? pack : nullptr);
       AImage *image = nullptr;
       int status = -1;
       for (int t = 0; t < 100 && status; ++t) {
@@ -82,6 +86,27 @@ int main(int argc, char **argv) {
       CHECK(AImage_getPlaneRowStride(image, 0, &stride));
       if (length < (h - 1) * stride + w * 4)
         return 2;
+      if (i == 1 || i == 2) {
+        uint64_t sum = 0;
+        for (int y = 0; y < h; y++)
+          for (int x = 0; x < w; x++) {
+            auto p = pixels + y * stride + 4 * x;
+            sum += p[0] + p[1] + p[2];
+          }
+        if (i == 1)
+          baseline = sum;
+        else {
+          assert(sum != baseline);
+          puts("PASS: ring visible in GPU readback");
+          FILE *f = fopen("gate.ppm", "wb");
+          assert(f);
+          fprintf(f, "P6\n%d %d\n255\n", w, h);
+          for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+              fwrite(pixels + y * stride + 4 * x, 1, 3, f);
+          fclose(f);
+        }
+      }
       if (i == 0 || i == 12) {
         FILE *fp = fopen(cycle ? (i ? "dusk.ppm" : "world.ppm")
                                : (i ? "night.ppm" : "day.ppm"),
