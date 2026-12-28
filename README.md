@@ -2,7 +2,7 @@
 
 Bản chuyển thử nghiệm phần đồ họa Vulkan của [Falcon](https://github.com/itarqos5/Falcon) sang Android ARM64. Mã nguồn mở miễn phí theo Apache 2.0. Dự án độc lập do cộng đồng phát triển.
 
-**0.1.0 · Graphics preview** renders an original mountain landscape. Swipe to pan, switch between daylight and night, pause the animation or select a 30/60 FPS cap. The counter measures the preview render loop. No accounts, network permissions or game assets. There is no playable world, game launcher or multiplayer in this build.
+**0.2.0 · Graphics preview** renders an original mountain landscape. Use the virtual stick to fly over the islands and swipe to look around, switch between daylight and night, pause the animation or select a 30/60 FPS cap. The counter measures the preview render loop. No accounts, network permissions or game assets. There is no survival gameplay, game launcher or multiplayer in this build.
 
 ## Requirements
 
@@ -25,7 +25,13 @@ CI only produces unsigned APKs. Keep your signing keys outside the repository.
 
 - [Upstream revision](https://github.com/itarqos5/Falcon/tree/7df41e7cf7db014c9df53ad88a99277b74470c1e/src/vulkan) provides the device selection, Vulkan resources, synchronization and swapchain in `native/falcon`. The Android adapter replaces GLFW with libvulkan and ANativeWindow.
 - The Java Activity owns the SurfaceView. A worker thread calls the C++ renderer via JNI. The shader sources live in `shaders/`.
-- The standalone Android executable `build/smoke` needs libfalcon.so from the APK on its library path. Run it in a writable directory. It presents 48 frames to two AImageReader surfaces, checks day/night RGB sums and saves two PPM files. It does not exercise the Activity.
+- The standalone Android executable `build/smoke` needs libfalcon.so from the APK on its library path. Run it in a writable directory. It presents 48 frames to two AImageReader surfaces, checks day/night RGB sums and saves four PPM files. It does not exercise the Activity.
 - For device QA, check first launch, swipe, toggles, the back button, rotation, background and resume. Report your device, Android version, GPU, Vulkan version and the steps to reproduce.
 
 Contributions welcome through issues and pull requests. Please use original assets and omit private credentials. See [NOTICE](NOTICE) and [LICENSE](LICENSE).
+
+## Joystick layouts (0.2)
+
+Open **Cần ảo → Nhập JSON** and select a [Zalith Launcher 2 layout](https://github.com/ZalithLauncher/ZalithLauncher2/blob/main/ZalithLauncher/src/main/assets/default_layout.json) up to 1 MiB. This independent reader imports the first joystick from a non-hidden layer. Position is normalized to the remaining free space, diameter limited to 16–55% of display height. Other buttons, styles, lock events and layer switching are unsupported. Use **Mặc định** to restore the default. No Zalith code or assets are bundled.
+
+The original island shader traces a height field from a free camera. Rendering is capped at 1280×720 to bound memory use. This demo does not load saves or game assets.

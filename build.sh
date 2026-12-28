@@ -18,7 +18,7 @@ glslangValidator -V shaders/sky.frag --vn fragment -o build/fragment.h
 "$cc" -std=c++20 tests/smoke.cpp -Lbuild/lib/arm64-v8a -lfalcon -lmediandk -static-libstdc++ -o build/smoke
 aapt2 compile --dir res -o build/res.zip
 aapt2 link -I "$sdk" --manifest AndroidManifest.xml -A build/assets -o build/base.apk build/res.zip
-javac --release 8 -encoding UTF-8 -classpath "$sdk" -d build/classes src/org/community/falcon/Main.java
+javac --release 8 -encoding UTF-8 -classpath "$sdk" -d build/classes src/org/community/falcon/*.java
 d8 --min-api 28 --lib "$sdk" --output build build/classes/org/community/falcon/*.class
 (cd build && zip -q base.apk classes.dex lib/arm64-v8a/libfalcon.so)
 zipalign -f 4 build/base.apk build/falcon-unsigned.apk

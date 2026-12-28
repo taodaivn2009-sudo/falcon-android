@@ -1,13 +1,63 @@
 #version 450
-layout(push_constant) uniform State {vec2 size; float time; float pan; float night;} scene;
+layout(push_constant) uniform State {vec2 size; float time; float pan; float night; float x; float z; float pitch; float world;} scene;
 layout(location=0) out vec4 pixel;
 float hash(float x) {return fract(sin(mod(x,512.)*43.27)*952.73);}
+// Column traversal through a terraced archipelago.
+float elevation(vec2 p) {
+    float h=sin(p.x*.23)+cos(p.y*.28)+.5*sin(dot(p,vec2(.43,.39)));
+    return floor(1.45 + 1.72*h + .68*hash(p.x+37.*p.y));
+}
+vec3 islands(vec2 uv) {
+    vec2 q=(uv-.5)*vec2(scene.size.x/scene.size.y,1.)*1.45;
+    float a=scene.pan, b=scene.pitch;
+    vec3 forward=vec3(sin(a),0.,cos(a));
+    vec3 ray=normalize(forward*(cos(b)-q.y*sin(b))+vec3(0,sin(b)+q.y*cos(b),0)
+                    +q.x*vec3(cos(a),0,-sin(a)));
+    vec3 origin=vec3(scene.x,8.,scene.z);
+    float n=scene.night;
+    vec3 mist=mix(vec3(1.,.74,.55),vec3(.22,.31,.56),n);
+    vec3 sky=mix(mist,mix(vec3(.21,.45,.67),vec3(.025,.04,.14),n),smoothstep(0.,.58,ray.y));
+    vec3 sun=normalize(vec3(.56,.18,.9));
+    float d=length(ray-sun);
+    sky+=vec3(1,.86,.58)*(.24*exp(-d*7.)+1.-smoothstep(.078,.081,d));
+    if(ray.y>=0.)return sky;
+    vec2 cell=floor(origin.xz);
+    vec2 inv=1./max(abs(ray.xz),vec2(.000001));
+    vec2 delta=sign(ray.xz);
+    vec2 edge=mix(fract(origin.xz),1.-fract(origin.xz),step(vec2(0),ray.xz))*inv;
+    float enter=0., shade=1.;
+    for(int k=0;k<64;k++){
+        float h=max(0.,elevation(cell));
+        float top=(h-origin.y)/ray.y;
+        if(top<=min(edge.x,edge.y)){
+            float t=max(enter,top);
+            vec3 p=origin+ray*t;
+            vec3 c=mix(vec3(.18,.46,.37),vec3(.71,.83,.42),h*.16);
+            if(h==0.){
+                float wave=sin(p.z*13.+scene.time*2.+sin(p.x*8.));
+                c=vec3(.055,.48,.6)+.036*wave;
+                c+=vec3(1.,.73,.48)*pow(max(0.,dot(reflect(ray,vec3(0,1,0)),sun)),50.)*(.6+.4*wave);
+            }else if(top<enter){
+                c=mix(vec3(.34,.19,.27),vec3(.88,.49,.29),p.y*.15)*shade;
+                c*=.92+.08*fract(p.y);
+            }else if(h==1.)c=vec3(.95,.72,.42);
+            c*=mix(vec3(1.),vec3(.34,.45,.72),n);
+            return mix(c,sky,smoothstep(8.,41.,t));
+        }
+        enter=min(edge.x,edge.y);
+        if(enter>41.)break;
+        if(edge.x<edge.y){edge.x+=inv.x;cell.x+=delta.x;shade=.78;}
+        else {edge.y+=inv.y;cell.y+=delta.y;shade=1.;}
+    }
+    return sky;
+}
 float hill(float x) {
     return mix(hash(floor(x)),hash(floor(x)+1.),fract(x));
 }
 void main() {
     // The upstream blit flips the vertical axis.
     vec2 uv = gl_FragCoord.xy/scene.size;
+    if(scene.world>0.5){pixel=vec4(islands(uv),1.);return;}
     float t=scene.time;
     float aspect=scene.size.x/scene.size.y;
     float x=(uv.x-.714)*aspect+scene.pan*.08;

@@ -22,7 +22,8 @@ int main() {
     printf("%s / %dx%d\n", sky::open(window).c_str(), w, h);
     uint64_t day = 0;
     for (int i = 0; i < 24; ++i) {
-      sky::render(i / 30.f, i / 200.f, i >= 12 ? 1.f : 0.f);
+      sky::render(i / 30.f, i / 200.f, i >= 12 ? 1.f : 0.f, i * .05f, 0, -.28f,
+                  cycle);
       AImage *image = nullptr;
       int status = -1;
       for (int t = 0; t < 100 && status; ++t) {
@@ -37,7 +38,9 @@ int main() {
       if (length < (h - 1) * stride + w * 4)
         return 2;
       if (i == 0 || i == 12) {
-        FILE *fp = fopen(i ? "night.ppm" : "day.ppm", "wb");
+        FILE *fp = fopen(cycle ? (i ? "dusk.ppm" : "world.ppm")
+                               : (i ? "night.ppm" : "day.ppm"),
+                         "wb");
         if (!fp)
           return 3;
         fprintf(fp, "P6\n%d %d\n255\n", w, h);

@@ -10,7 +10,7 @@ import java.util.concurrent.CountDownLatch;
 
 public final class Main extends Activity implements SurfaceHolder.Callback {
     private static native String start(Surface surface);
-    private static native void frame(float time, float pan, float night);
+    private static native void frame(float time, float pan, float night,float x,float z,float pitch,boolean world);
     private static native void stop();
 
     private final HandlerThread thread = new HandlerThread("Falcon Vulkan");
@@ -18,13 +18,14 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
     private SurfaceView surface;
     private LinearLayout menu, controls;
     private TextView device, fps, play, toggle, mode, rate;
-    private volatile float pan, night;
+    private volatile float night;
     private volatile boolean paused;
     private volatile int cap;
-    private boolean ready, active, exploring;
+    private boolean ready, active;
+    private volatile boolean exploring;
     private int generation;
     private String gpu = "";
-    private float lastX;
+    private FlightPad pad;
 
     private int dp(int d) { return Math.round(getResources().getDisplayMetrics().density*d); }
     private TextView label(String s, int size, int color) {
@@ -82,14 +83,16 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         root.setBackgroundColor(0xff101428);
         surface=new SurfaceView(this);
         surface.getHolder().addCallback(this);
-        surface.setOnTouchListener((v,e)->{
-            if(!exploring)return false;
-            if(e.getActionMasked()==MotionEvent.ACTION_MOVE)
-                pan=Math.max(-2,Math.min(2,pan+(lastX-e.getX())*3/v.getWidth()));
-            lastX=e.getX();
-            return true;
+        surface.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
+            int w=r-l,h=b-t;
+            if(w>0&&h>0){
+                float scale=Math.min(1f,Math.min(1280f/w,720f/h));
+                surface.getHolder().setFixedSize(Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale)));
+            }
         });
         root.addView(surface);
+        pad=new FlightPad(this,getPreferences(0));
+        root.addView(pad);
         menu=new LinearLayout(this);
         menu.setOrientation(LinearLayout.VERTICAL);
         menu.setGravity(Gravity.CENTER_VERTICAL);
@@ -97,7 +100,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         menu.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
             new int[]{0xf40a0e20,0x990e1127,0x000c142a}));
         root.addView(menu);
-        TextView badge=label("ANDROID    /    COMMUNITY   0.1",12,0xffffbc80);
+        TextView badge=label("ANDROID    /    COMMUNITY   0.2",12,0xffffbc80);
         badge.setLetterSpacing(.16f);
         badge.setTypeface(Typeface.DEFAULT_BOLD);
         put(menu,badge,0);
@@ -110,7 +113,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         device.setMaxLines(3);
         device.setMaxWidth(dp(390));
         put(menu,device,4);
-        play=button("Khám phá cảnh     →",true,v->showScene(true));
+        play=button("Bay qua quần đảo     →",true,v->showScene(true));
         play.setEnabled(false);
         play.setAlpha(.5f);
         put(menu,play,22);
@@ -122,6 +125,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
             Toast.makeText(this,"Giới hạn "+cap+" FPS",Toast.LENGTH_SHORT).show();
         });
         put(row,rate,0);
+        put(row,button("Cần ảo",false,v->layoutDialog()),10);
         put(row,button("Giới thiệu",false,v->about()),10);
         put(menu,row,10);
         controls=new LinearLayout(this);
@@ -137,7 +141,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
             toggle.setText(paused?"Tiếp tục":"Tạm dừng");
         });
         put(controls,toggle,8);
-        anchor(root,controls,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL,0,18);
+        anchor(root,controls,Gravity.TOP|Gravity.CENTER_HORIZONTAL,0,12);
         fps=label("",13,0xffffffff);
         fps.setTypeface(Typeface.MONOSPACE);
         fps.setBackgroundColor(0xb3101428);
@@ -146,9 +150,52 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         showScene(false);
         setContentView(root);
     }
+    private void layoutDialog(){
+        new AlertDialog.Builder(this).setTitle("Cần ảo · Zalith Launcher 2")
+            .setMessage("Nhập vị trí và kích thước cần ảo đầu tiên trong lớp đang hiện. Các phím khác sẽ được bỏ qua.")
+            .setNegativeButton("Đóng",null)
+            .setNeutralButton("Mặc định",(d,w)->pad.reset())
+            .setPositiveButton("Nhập JSON",(d,w)->{
+                android.content.Intent picker=new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT);
+                picker.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+                picker.setType("*/*");
+                try{startActivityForResult(picker,23);}
+                catch(android.content.ActivityNotFoundException e){
+                    Toast.makeText(this,"Thiếu trình chọn tệp",Toast.LENGTH_SHORT).show();
+                }
+            }).show();
+    }
+    @Override protected void onActivityResult(int request,int result,android.content.Intent data){
+        super.onActivityResult(request,result,data);
+        if(request!=23||result!=RESULT_OK||data==null||data.getData()==null)return;
+        android.net.Uri uri=data.getData();
+        if(!"content".equals(uri.getScheme()))return;
+        new Thread(()->{
+            try(java.io.InputStream in=getContentResolver().openInputStream(uri)){
+                java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();
+                byte[] block=new byte[8192];
+                int n;
+                while((n=in.read(block))!=-1){
+                    if(out.size()+n>1048576)throw new java.io.IOException();
+                    out.write(block,0,n);
+                }
+                String json=out.toString("UTF-8");
+                runOnUiThread(()->{
+                    try{
+                        pad.load(json);
+                        Toast.makeText(this,"Đã lưu cần ảo",Toast.LENGTH_SHORT).show();
+                    }catch(org.json.JSONException|StackOverflowError e){
+                        Toast.makeText(this,"Không tìm thấy cần ảo hợp lệ",Toast.LENGTH_LONG).show();
+                    }
+                });
+            }catch(Exception e){
+                runOnUiThread(()->Toast.makeText(this,"Không đọc được tệp hoặc vượt 1 MB",Toast.LENGTH_LONG).show());
+            }
+        }).start();
+    }
     private void about() {
-        new AlertDialog.Builder(this).setTitle("Falcon Android   /   0.1.0")
-            .setMessage("Bản thử đồ họa Vulkan cho Android ARM64. Vuốt ngang để di chuyển góc nhìn. Nút FPS đổi giới hạn tốc độ khung hình.\n\nChưa hỗ trợ mở thế giới hoặc kết nối máy chủ.\n\nMã nguồn Apache 2.0 · Dựa trên itarqos5/Falcon.\n"+gpu)
+        new AlertDialog.Builder(this).setTitle("Falcon Android   /   0.2.0")
+            .setMessage("Bản thử đồ họa Vulkan cho Android ARM64. Dùng cần ảo để bay và vuốt màn hình để nhìn quanh. Nút FPS đổi giới hạn tốc độ khung hình.\n\nChưa hỗ trợ mở thế giới hoặc kết nối máy chủ.\n\nMã nguồn Apache 2.0 · Dựa trên itarqos5/Falcon.\n"+gpu)
             .setPositiveButton("Đóng",null)
             .setNeutralButton("Mã nguồn",(d,w)->{
                 try { startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
@@ -159,12 +206,14 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
             }).show();
     }
     private void showScene(boolean show) {
+        pad.release();
+        pad.setVisibility(show?View.VISIBLE:View.GONE);
         exploring=show;
         menu.setVisibility(show?View.GONE:View.VISIBLE);
         controls.setVisibility(show?View.VISIBLE:View.GONE);
         fps.setVisibility(show?View.VISIBLE:View.GONE);
-        if(show) Toast.makeText(this,"Vuốt ngang để ngắm cảnh",Toast.LENGTH_SHORT).show();
-        else {paused=false;pan=0;toggle.setText("Tạm dừng");}
+        if(show) Toast.makeText(this,"Cần ảo để bay · Vuốt để nhìn quanh",Toast.LENGTH_SHORT).show();
+        else {paused=false;toggle.setText("Tạm dừng");}
     }
     @Override public void onBackPressed(){
         if(exploring)showScene(false); else super.onBackPressed();
@@ -177,7 +226,7 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
         boolean loaded;
         long last, since;
         int count;
-        float time, lighting=night;
+        float time, lighting=night,x,z;
         Loop(Surface s,int id){this.id=id;target=s;}
         @Override public void run(){
             long now=SystemClock.elapsedRealtimeNanos();
@@ -194,10 +243,19 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
                     });
                     since=last=now;
                 }
-                if(!paused)time+=Math.min(.1f,(now-last)*1e-9f);
+                float dt=paused?0:Math.min(.1f,(now-last)*1e-9f);
+                time+=dt;
+                boolean world=exploring;
+                float yaw=world?pad.yaw:0;
+                if(world){
+                    float step=dt*6;
+                    float c=(float)Math.cos(yaw),s=(float)Math.sin(yaw);
+                    x+=step*(pad.strafe*c+pad.forward*s);
+                    z+=step*(pad.forward*c-pad.strafe*s);
+                }
                 last=now;
                 lighting+=(night-lighting)*.14f;
-                frame(time,pan,lighting);
+                frame(time,yaw,lighting,x,z,pad.pitch,world);
                 count++;
                 if(now-since>=1000000000L){
                     String value=Math.round(count*1e9/(now-since))+" FPS";
@@ -240,6 +298,6 @@ public final class Main extends Activity implements SurfaceHolder.Callback {
     }
     @Override public void surfaceDestroyed(SurfaceHolder holder){ready=false;end();}
     @Override protected void onResume(){super.onResume();active=true;begin();}
-    @Override protected void onPause(){active=false;end();super.onPause();}
+    @Override protected void onPause(){active=false;pad.release();end();super.onPause();}
     @Override protected void onDestroy(){end();thread.quitSafely();super.onDestroy();}
 }
